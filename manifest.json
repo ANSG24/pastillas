@@ -1,0 +1,17 @@
+{
+  "name": "Control de Pastillas",
+  "short_name": "Pastillas",
+  "description": "Registro diario de la pastilla anticonceptiva con avisos.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fdf0f2",
+  "theme_color": "#d9366f",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

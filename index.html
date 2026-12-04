@@ -1,0 +1,813 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Control de Pastillas</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pastillas">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#fdf0f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1c1218" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&family=Quicksand:wght@500;700&display=swap">
+<script src="config.js"></script>
+<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+<style>
+
+/* Layout: encabezado cálido con saludo, blíster perlado rosa a escala de la foto (3 filas de 8, fila central corrida, 4 placebo abajo a la derecha), panel de detalle y ajustes. */
+:root {
+  --bg: #fdf0f2;
+  --surface: #fffafb;
+  --fg: #4b2a3a;
+  --muted: #8f6a79;
+  --line: #f0d3da;
+  --glow: rgba(255,170,195,.38);
+  --shadow: rgba(190,80,115,.24);
+  --foil: #e8c7d0;
+  --foil-hatch: rgba(255,255,255,.48);
+  --foil-hatch2: rgba(150,80,105,.10);
+  --bubble: #f7e1e7;
+  --pill: #fffdfd;
+  --pill-edge: #e6cfd6;
+  --pill-ink: #5a3446;
+  --placebo: #d63a76;
+  --placebo-edge: #a82356;
+  --cavity: #dcb8c4;
+  --cavity-in: #b98a9b;
+  --accent: #d9366f;
+  --ok: #2f8f73;
+  --warn: #bf7414;
+  --on-accent: #ffffff;
+  --font-display: "Quicksand", "Nunito", system-ui, sans-serif;
+  --font-body: "Nunito", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1c1218; --surface: #281a22; --fg: #f8e9ee; --muted: #c5a3b1; --line: #44303a;
+    --glow: rgba(255,110,160,.14); --shadow: rgba(0,0,0,.5);
+    --foil: #6a4a58; --foil-hatch: rgba(255,255,255,.10); --foil-hatch2: rgba(0,0,0,.25);
+    --bubble: #7a5868; --pill: #fbeef2; --pill-edge: #c9a5b3;
+    --placebo: #ee5a92; --placebo-edge: #ffa3c3;
+    --cavity: #3a2530; --cavity-in: #25151d;
+    --accent: #ff7aa8; --ok: #5fd3ae; --warn: #f2b04f; --on-accent: #2a1018;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #1c1218; --surface: #281a22; --fg: #f8e9ee; --muted: #c5a3b1; --line: #44303a;
+  --glow: rgba(255,110,160,.14); --shadow: rgba(0,0,0,.5);
+  --foil: #6a4a58; --foil-hatch: rgba(255,255,255,.10); --foil-hatch2: rgba(0,0,0,.25);
+  --bubble: #7a5868; --pill: #fbeef2; --pill-edge: #c9a5b3;
+  --placebo: #ee5a92; --placebo-edge: #ffa3c3;
+  --cavity: #3a2530; --cavity-in: #25151d;
+  --accent: #ff7aa8; --ok: #5fd3ae; --warn: #f2b04f; --on-accent: #2a1018;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background-color: var(--bg);
+  background-image: radial-gradient(90% 40% at 100% 0%, var(--glow), transparent 70%), radial-gradient(80% 35% at 0% 100%, var(--glow), transparent 70%);
+  background-attachment: fixed;
+  color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5;
+}
+.wrap {
+  max-width: 560px; margin: 0 auto; padding-block: 24px 44px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 20px;
+}
+.hello { display: flex; align-items: center; gap: 12px; }
+.hello svg { flex: none; width: 38px; height: 38px; color: var(--accent); }
+h1 { font-family: var(--font-display); font-size: 1.65rem; margin: 0; letter-spacing: -.01em; line-height: 1.15; text-wrap: balance; }
+.sub { color: var(--muted); font-size: .9rem; margin: 2px 0 0; }
+.banner {
+  display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  background: var(--surface); border: 1px dashed var(--line); border-radius: 16px; padding: 10px 14px;
+  font-size: .8125rem; color: var(--muted);
+}
+.btn {
+  font: inherit; font-weight: 700; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--surface); color: var(--fg); padding: 10px 18px; cursor: pointer; min-height: 44px;
+}
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); box-shadow: 0 6px 16px var(--shadow); }
+.btn:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+.btn:focus-visible, .pill:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.cyclebar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cyclebar .mid { text-align: center; min-width: 0; }
+.cyclebar .mid b { font-family: var(--font-display); font-size: 1.1rem; display: block; }
+.cyclebar .mid span { color: var(--muted); font-size: .8125rem; }
+.nav { width: 44px; padding: 0; font-size: 1.3rem; line-height: 1; }
+
+.blister {
+  position: relative; border-radius: 28px; padding: 20px 10px 16px;
+  background:
+    radial-gradient(120% 70% at 15% 0%, rgba(255,255,255,.55), transparent 60%),
+    repeating-linear-gradient(45deg, var(--foil-hatch) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(-45deg, var(--foil-hatch2) 0 1px, transparent 1px 4px),
+    var(--foil);
+  box-shadow: 0 1px 0 rgba(255,255,255,.6) inset, 0 14px 34px var(--shadow);
+}
+.grid {
+  display: grid; grid-template-columns: repeat(17, minmax(0, 1fr));
+  row-gap: 6px; align-items: center;
+}
+.cell { grid-column-end: span 2; display: flex; justify-content: center; min-width: 0; }
+.groove {
+  grid-column: 1 / -1; grid-row: 4; height: 12px; margin: 6px 4px;
+  border-radius: 8px; background: linear-gradient(var(--foil-hatch2), var(--foil-hatch));
+  box-shadow: inset 0 1px 2px rgba(120,50,80,.28), 0 1px 0 var(--foil-hatch);
+}
+.lot {
+  grid-column: 1 / span 9; grid-row: 5; font: 700 .8125rem/1 var(--font-display); letter-spacing: .12em;
+  color: rgba(255,255,255,.7); text-shadow: 0 -1px 0 rgba(120,50,80,.35), 0 1px 0 rgba(255,255,255,.4);
+  padding-left: 8px; white-space: nowrap; overflow: hidden;
+}
+
+.pill {
+  width: 90%; aspect-ratio: 1; border-radius: 50%; border: 0; padding: 0; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+  font-family: var(--font-display); color: var(--pill-ink); position: relative;
+  background: radial-gradient(circle at 35% 30%, #ffffff 0 18%, var(--pill) 45%, var(--pill-edge) 100%);
+  box-shadow: 0 0 0 3px var(--bubble), 0 3px 6px var(--shadow);
+}
+.pill .w { font-size: clamp(8px, 2.6vw, 11px); font-weight: 700; letter-spacing: .04em; line-height: 1.1; }
+.pill .n { font-size: clamp(8px, 2.4vw, 10px); font-weight: 600; opacity: .75; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.pill.placebo {
+  background: radial-gradient(circle at 35% 30%, #ff9bbd 0 12%, var(--placebo) 50%, var(--placebo-edge) 100%);
+  color: #fff;
+}
+.pill.taken {
+  background: radial-gradient(circle at 50% 40%, var(--cavity) 0, var(--cavity-in) 100%);
+  box-shadow: 0 0 0 3px var(--bubble), inset 0 3px 6px rgba(90,30,55,.45); color: #fff;
+}
+.pill.taken .w { font-size: clamp(13px, 4.2vw, 18px); color: #fff; }
+.pill.taken .n { color: rgba(255,255,255,.85); opacity: 1; }
+.pill.missed { box-shadow: 0 0 0 3px var(--bubble), 0 0 0 5px var(--warn), 0 3px 6px var(--shadow); }
+.pill.missed .w { color: var(--warn); }
+.pill.future { opacity: .8; }
+.pill.today { box-shadow: 0 0 0 3px var(--bubble), 0 0 0 5.5px var(--accent), 0 3px 6px var(--shadow); }
+.pill.sel::after {
+  content: ""; position: absolute; inset: -9px; border-radius: 50%; border: 2px solid var(--fg); pointer-events: none;
+}
+
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .78rem; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.dot { width: 14px; height: 14px; border-radius: 50%; display: inline-block; flex: none; }
+.dot.p { background: var(--pill); border: 1px solid var(--pill-edge); }
+.dot.t { background: var(--cavity-in); }
+.dot.m { background: var(--pill); border: 2px solid var(--warn); }
+.dot.r { background: var(--placebo); }
+
+.detail { background: var(--surface); border: 1px solid var(--line); border-radius: 24px; padding: 18px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 8px 22px var(--shadow); }
+.detail h2 { font-family: var(--font-display); font-size: 1.25rem; margin: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-size: .75rem; font-weight: 700; padding: 4px 11px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); }
+.chip.ok { color: var(--ok); border-color: var(--ok); }
+.chip.warn { color: var(--warn); border-color: var(--warn); }
+.chip.rojo { color: var(--placebo); border-color: var(--placebo); }
+.note { color: var(--muted); font-size: .8125rem; margin: 0; }
+.note.kind { color: var(--accent); font-size: .9rem; font-weight: 700; }
+
+.sec { font-family: var(--font-display); font-size: .8rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 6px 0 -8px; }
+.settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.setting {
+  position: relative; display: flex; align-items: center; gap: 14px; min-width: 0;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 14px 16px;
+}
+.setting:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+.ico { width: 46px; height: 46px; flex: none; display: grid; place-items: center; border-radius: 15px; background: var(--glow); color: var(--accent); }
+.ico svg { width: 24px; height: 24px; }
+.txt { display: flex; flex-direction: column; min-width: 0; flex: 1; gap: 1px; }
+.lbl { font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.val { font-family: var(--font-display); font-size: 1.1rem; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.chev { width: 18px; height: 18px; flex: none; color: var(--muted); }
+.setting input, .setting select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; padding: 0; margin: 0; cursor: pointer; font-size: 16px; }
+.restock { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; background: var(--surface); border: 1px solid var(--line); border-radius: 24px; padding: 16px; }
+.restock .rtxt { flex: 1; min-width: 190px; display: flex; flex-direction: column; gap: 2px; }
+.rtitle { font-family: var(--font-display); font-size: 1.1rem; line-height: 1.3; text-wrap: balance; }
+.restock .btn { flex: none; }
+.restock.due { border-color: var(--warn); box-shadow: 0 0 0 3px color-mix(in srgb, var(--warn) 24%, transparent); }
+.restock.due .ico { background: color-mix(in srgb, var(--warn) 20%, transparent); color: var(--warn); }
+.restock.late { border-color: var(--placebo); box-shadow: 0 0 0 3px color-mix(in srgb, var(--placebo) 24%, transparent); }
+.restock.late .ico { background: color-mix(in srgb, var(--placebo) 18%, transparent); color: var(--placebo); }
+.restock.done { border-color: var(--ok); }
+.restock.done .ico { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); }
+@media (prefers-reduced-motion: no-preference) { .pill { transition: box-shadow .15s ease; } }
+
+
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; min-height: 100vh; }
+.wrap {
+  padding-top: max(24px, env(safe-area-inset-top, 0px));
+  padding-bottom: max(44px, env(safe-area-inset-bottom, 0px));
+}
+.hello svg { width: 42px; height: 42px; }
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 24px; padding: 18px;
+  box-shadow: 0 8px 22px var(--shadow); display: flex; flex-direction: column; gap: 12px;
+}
+.card h2 { font-family: var(--font-display); font-size: 1.2rem; margin: 0; text-wrap: balance; }
+.card p { margin: 0; }
+.field {
+  font: inherit; font-size: 16px; color: var(--fg); background: var(--bg); border: 1px solid var(--line);
+  border-radius: 14px; padding: 11px 14px; min-height: 48px; width: 100%;
+}
+.field:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; }
+.row .btn { flex: 1 1 140px; }
+.err { color: var(--placebo); font-size: .875rem; font-weight: 700; min-height: 1.2em; }
+.entry { margin-top: 6vh; align-items: stretch; text-align: center; }
+.entry .hello { justify-content: center; flex-direction: column; text-align: center; gap: 8px; }
+.entry .hello svg { width: 64px; height: 64px; }
+.entry h1 { font-size: 1.8rem; }
+.status { display: flex; gap: 14px; align-items: center; flex-direction: row; }
+.status .big { font-family: var(--font-display); font-size: 1.15rem; font-weight: 700; line-height: 1.3; text-wrap: balance; }
+.status.ok { border-color: var(--ok); }
+.status.ok .ico { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); }
+.status.warn { border-color: var(--warn); }
+.status.warn .ico { background: color-mix(in srgb, var(--warn) 20%, transparent); color: var(--warn); }
+.status .stx { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.status .chips { margin-top: 4px; }
+.push.bad { border-color: var(--warn); }
+.foot { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; font-size: .8125rem; color: var(--muted); }
+.foot .line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.led { width: 9px; height: 9px; border-radius: 50%; background: var(--ok); display: inline-block; flex: none; }
+.led.off { background: var(--warn); }
+.link { font: inherit; font-weight: 700; color: var(--accent); background: none; border: 0; padding: 6px 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; min-height: 36px; }
+.toast {
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: max(20px, env(safe-area-inset-bottom, 0px));
+  background: var(--fg); color: var(--bg); padding: 12px 18px; border-radius: 999px; font-weight: 700; font-size: .875rem;
+  max-width: calc(100vw - 32px); text-align: center; z-index: 20; box-shadow: 0 10px 28px var(--shadow);
+}
+</style>
+</head>
+<body>
+
+<div class="wrap" id="entry" hidden>
+  <section class="card entry">
+    <header class="hello">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><g fill="currentColor"><circle cx="20" cy="9" r="6.5" opacity=".9"/><circle cx="31" cy="17" r="6.5" opacity=".9"/><circle cx="27" cy="30" r="6.5" opacity=".9"/><circle cx="13" cy="30" r="6.5" opacity=".9"/><circle cx="9" cy="17" r="6.5" opacity=".9"/></g><circle cx="20" cy="20" r="5" fill="var(--surface)"/></svg>
+      <h1>Control de Pastillas</h1>
+      <p class="sub">Escribe el código de pareja y elige quién eres. Solo se pide una vez en este teléfono.</p>
+    </header>
+    <label for="code" class="lbl" style="text-align:left">Código de pareja</label>
+    <input class="field" id="code" type="password" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Tu código">
+    <div class="err" id="entry-err" role="alert"></div>
+    <div class="row">
+      <button class="btn primary" id="go-ella" type="button">Soy ella</button>
+      <button class="btn" id="go-el" type="button">Soy él</button>
+    </div>
+  </section>
+</div>
+
+<div class="wrap" id="app" hidden>
+  <header class="hello">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><g fill="currentColor"><circle cx="20" cy="9" r="6.5" opacity=".9"/><circle cx="31" cy="17" r="6.5" opacity=".9"/><circle cx="27" cy="30" r="6.5" opacity=".9"/><circle cx="13" cy="30" r="6.5" opacity=".9"/><circle cx="9" cy="17" r="6.5" opacity=".9"/></g><circle cx="20" cy="20" r="5" fill="var(--surface)"/></svg>
+    <div>
+      <h1 id="greet">Hola</h1>
+      <p class="sub" id="today-line"></p>
+    </div>
+  </header>
+
+  <section class="card" id="loading" hidden>
+    <h2 id="loading-title">Conectando…</h2>
+    <p class="note" id="loading-note">Buscando tus datos.</p>
+    <button class="btn" id="retry" type="button" hidden>Reintentar</button>
+  </section>
+
+  <section class="card" id="setup" hidden>
+    <h2>¿Qué día empieza el blíster?</h2>
+    <p class="note">Elige el día en que se tomó la primera pastilla blanca. Desde ahí la app calcula la fecha de cada pastilla.</p>
+    <label for="setup-date" class="lbl">Primer día</label>
+    <input class="field" id="setup-date" type="date">
+    <button class="btn primary" id="setup-save" type="button">Guardar</button>
+  </section>
+
+  <div id="main" hidden style="display:contents">
+    <section class="card status" id="status" hidden aria-live="polite">
+      <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.8"/></svg></span>
+      <div class="stx"><span class="lbl">Hoy</span><b class="big" id="st-title"></b><span class="note" id="st-note"></span><div class="chips" id="st-chips"></div></div>
+    </section>
+
+    <section class="card push" id="push" hidden>
+      <h2 id="push-title"></h2>
+      <p class="note" id="push-text"></p>
+      <button class="btn primary" id="push-btn" type="button" hidden>Activar avisos</button>
+    </section>
+
+    <section class="restock" id="restock" hidden aria-live="polite">
+      <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5L12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5L12 12l8.5-4.5M12 12v9"/></svg></span>
+      <div class="rtxt">
+        <span class="lbl">Reposición de la caja</span>
+        <b class="rtitle" id="r-title"></b>
+        <p class="note" id="r-note"></p>
+      </div>
+      <button class="btn" id="r-btn" type="button"></button>
+    </section>
+
+    <div class="cyclebar">
+      <button class="btn nav" id="prev" type="button" aria-label="Blíster anterior">‹</button>
+      <div class="mid"><b id="cycle-title"></b><span id="cycle-range"></span></div>
+      <button class="btn nav" id="next" type="button" aria-label="Blíster siguiente">›</button>
+    </div>
+
+    <div class="blister" aria-label="Blíster de 28 pastillas">
+      <div class="grid" id="grid"></div>
+    </div>
+
+    <div class="legend" aria-hidden="true">
+      <span><i class="dot p"></i>Pendiente</span>
+      <span><i class="dot t"></i>Tomada</span>
+      <span><i class="dot m"></i>No marcada</span>
+      <span><i class="dot r"></i>Placebo</span>
+    </div>
+
+    <section class="detail" aria-live="polite">
+      <h2 id="d-title"></h2>
+      <div class="chips" id="d-chips"></div>
+      <p class="note" id="d-note"></p>
+      <button class="btn primary" id="d-btn" type="button"></button>
+    </section>
+
+    <h3 class="sec">Rutina</h3>
+    <section class="settings">
+      <div class="setting">
+        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="8.5" cy="14.5" r=".9" fill="currentColor"/><circle cx="12" cy="14.5" r=".9" fill="currentColor"/><circle cx="15.5" cy="14.5" r=".9" fill="currentColor"/></svg></span>
+        <span class="txt"><span class="lbl">Inicio del blíster</span><span class="val" id="start-val"></span></span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+        <input id="start" type="date" aria-label="Día en que empieza el blíster">
+      </div>
+      <div class="setting">
+        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17.5V11a6 6 0 0112 0v6.5l1.5 1.5h-15L6 17.5z"/><path d="M10 21a2.2 2.2 0 004 0"/></svg></span>
+        <span class="txt"><span class="lbl">Aviso diario</span><span class="val" id="remind-val"></span></span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+        <input id="remind" type="time" aria-label="Hora del aviso diario">
+      </div>
+      <div class="setting" id="buyday-box">
+        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2.4l2.1 11h10.2l2-8H6.4"/><circle cx="9" cy="19.2" r="1.3"/><circle cx="17" cy="19.2" r="1.3"/></svg></span>
+        <span class="txt"><span class="lbl">Día de compra</span><span class="val" id="buyday-val"></span></span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+        <select id="buyday" aria-label="Día de la semana en que se compra la caja">
+          <option value="1">Lunes</option><option value="2">Martes</option><option value="3">Miércoles</option><option value="4">Jueves</option><option value="5">Viernes</option><option value="6">Sábado</option><option value="0">Domingo</option>
+        </select>
+      </div>
+    </section>
+  </div>
+
+  <footer class="foot">
+    <div class="line"><i class="led" id="led"></i><span id="foot-text"></span></div>
+    <button class="link" id="test-push" type="button">Enviarme un aviso de prueba</button>
+    <button class="link" id="logout" type="button">Salir de este teléfono</button>
+  </footer>
+</div>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+(function () {
+  'use strict';
+  var CFG = window.PASTILLAS_CONFIG || {};
+  var LSK = 'pastillas-app-v1';
+  var DAYS = ['DO', 'LU', 'MA', 'MI', 'JU', 'VI', 'SÁ'];
+  var DAYNAMES = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+  var LONG = new Intl.DateTimeFormat('es-CL', { weekday: 'long', day: 'numeric', month: 'long' });
+  var SHORT = new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'short' });
+  var HM = new Intl.DateTimeFormat('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false });
+  var CICLO = 28, ACTIVAS = 24, AVISO_COMPRA = 3, POLL_MS = 30000;
+
+  function $(id) { return document.getElementById(id); }
+  function iso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function parse(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function add(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
+  function diff(a, b) { return Math.round((Date.UTC(a.getFullYear(), a.getMonth(), a.getDate()) - Date.UTC(b.getFullYear(), b.getMonth(), b.getDate())) / 86400000); }
+  function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  function hoy() { var n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); }
+  function horaDe(ts) { return HM.format(new Date(ts)); }
+
+  /* ---------- sesión y datos guardados ---------- */
+  function load() { try { return JSON.parse(localStorage.getItem(LSK)) || {}; } catch (e) { return {}; } }
+  var saved = load();
+  var sess = saved.sess || null;       // { codigo, quien: 'ella' | 'el' }
+  var server = saved.server || null;   // último estado que mandó el servidor
+  var pending = saved.pending || [];   // cambios hechos sin conexión, por enviar
+  function store() { try { localStorage.setItem(LSK, JSON.stringify({ sess: sess, server: server, pending: pending })); } catch (e) {} }
+
+  var online = true, lastSync = null, busy = false, again = false, loadingErr = '';
+  var viewCycle = 0, selected = iso(hoy()), timer = null;
+
+  /* ---------- servidor ---------- */
+  function appUrl() { return location.href.split('#')[0].split('?')[0].replace(/index\.html$/, ''); }
+  async function apiRaw(codigo, quien, accion, extra) {
+    var body = JSON.stringify(Object.assign({ codigo: codigo, quien: quien, accion: accion }, extra || {}));
+    var ctrl = new AbortController();
+    var to = setTimeout(function () { ctrl.abort(); }, 25000);
+    try {
+      var r = await fetch(CFG.SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: body, signal: ctrl.signal, redirect: 'follow' });
+      return await r.json();
+    } finally { clearTimeout(to); }
+  }
+  function api(accion, extra) { return apiRaw(sess.codigo, sess.quien, accion, extra); }
+
+  function applyOp(v, op) {
+    var p = op.payload;
+    if (op.accion === 'marcar') { if (p.tomada) v.tomas[p.fecha] = op.ts; else delete v.tomas[p.fecha]; }
+    else if (op.accion === 'config') { Object.keys(p).forEach(function (k) { v[k] = p[k]; }); }
+    else if (op.accion === 'comprada') { if (p.comprada) v.compradas[p.caja] = op.ts; else delete v.compradas[p.caja]; }
+  }
+  function view() {
+    if (!server) return null;
+    var c = server.config || {};
+    var v = { inicio: c.inicio || '', hora: c.hora || '21:00', diaCompra: c.diaCompra == null ? 1 : +c.diaCompra, tomas: Object.assign({}, server.tomas), compradas: Object.assign({}, server.compradas) };
+    pending.forEach(function (op) { applyOp(v, op); });
+    return v;
+  }
+  function queue(accion, payload) {
+    pending.push({ accion: accion, payload: payload, ts: new Date().toISOString() });
+    store(); render(); sync();
+  }
+
+  function fatal(code) {
+    if (code === 'codigo') { logout('El código ya no coincide con el del servidor.'); return true; }
+    if (code === 'sin-configurar') { logout('Falta poner el código en el servidor (Code.gs).'); return true; }
+    return false;
+  }
+
+  async function sync() {
+    if (!sess) return;
+    if (busy) { again = true; return; }
+    busy = true;
+    try {
+      while (pending.length) {
+        var op = pending[0];
+        var r = await api(op.accion, op.payload);
+        if (!r.ok) {
+          if (fatal(r.error)) return;
+          pending.shift(); store(); toast('No se pudo guardar ese cambio.'); continue;
+        }
+        pending.shift(); server = r; store();
+      }
+      var r2 = await api('estado', { urlApp: appUrl() });
+      if (r2.ok) { server = r2; lastSync = new Date(); online = true; loadingErr = ''; store(); }
+      else if (fatal(r2.error)) return;
+      else loadingErr = 'El servidor respondió con un error (' + r2.error + ').';
+    } catch (e) {
+      online = false;
+      if (!server) loadingErr = 'No pude conectar. Revisa tu internet.';
+    } finally {
+      busy = false;
+      if (sess) render();
+      if (again) { again = false; setTimeout(sync, 0); }
+    }
+  }
+
+  /* ---------- entrar y salir ---------- */
+  async function entrar(quien) {
+    var codigo = $('code').value.trim();
+    var err = $('entry-err');
+    err.textContent = '';
+    if (!codigo) { err.textContent = 'Escribe el código de pareja.'; return; }
+    $('go-ella').disabled = $('go-el').disabled = true;
+    try {
+      var r = await apiRaw(codigo, quien, 'estado', { urlApp: appUrl() });
+      if (!r.ok) {
+        err.textContent = r.error === 'codigo' ? 'Ese código no coincide.' :
+          r.error === 'sin-configurar' ? 'Al servidor le falta el código (míralo en Code.gs).' : 'El servidor respondió con un error.';
+        return;
+      }
+      sess = { codigo: codigo, quien: quien }; server = r; pending = []; lastSync = new Date(); online = true;
+      store(); $('code').value = '';
+      viewCycle = currentCycle(view()); selected = iso(hoy());
+      start();
+    } catch (e) {
+      err.textContent = 'No pude conectar con el servidor. Revisa tu internet y la dirección en config.js.';
+    } finally { $('go-ella').disabled = $('go-el').disabled = false; }
+  }
+  function logout(msg) {
+    try { if (window.OneSignal && osReady) window.OneSignal.logout(); } catch (e) {}
+    sess = null; server = null; pending = []; osReady = false; store();
+    clearInterval(timer); timer = null;
+    $('app').hidden = true; $('entry').hidden = false;
+    $('entry-err').textContent = msg || '';
+  }
+
+  /* ---------- lógica del blíster ---------- */
+  function currentCycle(v) { return v && v.inicio ? Math.max(0, Math.floor(diff(hoy(), parse(v.inicio)) / CICLO)) : 0; }
+  function layout(idx) {
+    if (idx < ACTIVAS) { var r = Math.floor(idx / 8), c = idx % 8; return { row: r + 1, col: 2 * c + 1 + (r === 1 ? 1 : 0) }; }
+    return { row: 5, col: 10 + 2 * (idx - ACTIVAS) };
+  }
+  function stateOf(v, d) {
+    if (v.tomas[iso(d)]) return 'taken';
+    var n = diff(d, hoy());
+    return n < 0 ? 'missed' : n === 0 ? 'today' : 'future';
+  }
+  function restockInfo(v) {
+    var cyc = currentCycle(v);
+    var desde = add(parse(v.inicio), cyc * CICLO), last = add(desde, CICLO - 1);
+    var lim = add(last, -1);
+    var buy = add(lim, -((lim.getDay() - v.diaCompra + 7) % 7));
+    return { desde: iso(desde), last: last, buy: buy, alertStart: add(buy, -AVISO_COMPRA), next: add(last, 1) };
+  }
+
+  /* ---------- pintar ---------- */
+  function render() {
+    if (!sess) return;
+    var v = view();
+    var el = sess.quien === 'el';
+    var h = new Date().getHours();
+    $('greet').textContent = el ? 'Hola' : (h < 12 ? 'Buenos días' : h < 20 ? 'Buenas tardes' : 'Buenas noches') + ', bonita';
+    $('today-line').textContent = cap(LONG.format(hoy()));
+
+    var configured = !!(v && v.inicio);
+    $('loading').hidden = !!v;
+    if (!v) {
+      $('loading-title').textContent = loadingErr ? 'No se pudo conectar' : 'Conectando…';
+      $('loading-note').textContent = loadingErr || 'Buscando tus datos.';
+      $('retry').hidden = !loadingErr;
+    }
+    $('setup').hidden = !(v && !configured);
+    $('main').hidden = !configured;
+    if ($('setup-date').value === '') $('setup-date').value = iso(hoy());
+    renderFoot();
+    renderPush();
+    if (!configured) return;
+
+    $('status').hidden = !el;
+    $('restock').hidden = !el;
+    $('buyday-box').hidden = !el;
+    if (el) { renderStatus(v); renderRestock(v); }
+
+    var cStart = add(parse(v.inicio), viewCycle * CICLO);
+    var grid = $('grid');
+    grid.innerHTML = '';
+    for (var idx = 0; idx < CICLO; idx++) {
+      var d = add(cStart, idx), k = iso(d), st = stateOf(v, d), pos = layout(idx);
+      var cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.style.gridRow = pos.row;
+      cell.style.gridColumnStart = pos.col;
+      var b = document.createElement('button');
+      b.type = 'button';
+      var cls = 'pill';
+      if (idx >= ACTIVAS) cls += ' placebo';
+      if (st === 'taken') cls += ' taken';
+      if (st === 'missed') cls += ' missed';
+      if (st === 'future') cls += ' future';
+      if (diff(d, hoy()) === 0) cls += ' today';
+      if (k === selected) cls += ' sel';
+      b.className = cls;
+      b.dataset.date = k;
+      var stTxt = { taken: 'tomada', missed: 'no marcada', today: 'pendiente de hoy', future: 'pendiente' }[st];
+      b.setAttribute('aria-label', cap(LONG.format(d)) + ', pastilla ' + (idx + 1) + (idx >= ACTIVAS ? ' placebo' : '') + ', ' + stTxt);
+      b.innerHTML = '<span class="w">' + (st === 'taken' ? '✓' : DAYS[d.getDay()]) + '</span><span class="n">' + d.getDate() + '</span>';
+      cell.appendChild(b);
+      grid.appendChild(cell);
+    }
+    var groove = document.createElement('div'); groove.className = 'groove'; grid.appendChild(groove);
+    var lot = document.createElement('div'); lot.className = 'lot'; lot.textContent = '05261900  V0530'; grid.appendChild(lot);
+
+    $('cycle-title').textContent = 'Blíster ' + (viewCycle + 1);
+    $('cycle-range').textContent = SHORT.format(cStart) + ' – ' + SHORT.format(add(cStart, CICLO - 1));
+    $('prev').disabled = viewCycle <= 0;
+    $('start').value = v.inicio;
+    $('remind').value = v.hora;
+    $('start-val').textContent = cap(LONG.format(parse(v.inicio)));
+    $('remind-val').textContent = v.hora + ' h';
+    $('buyday').value = String(v.diaCompra);
+    $('buyday-val').textContent = DAYNAMES[v.diaCompra];
+    renderDetail(v);
+  }
+
+  function renderDetail(v) {
+    var el = sess.quien === 'el';
+    var d = parse(selected), n = diff(d, parse(v.inicio)), idx = ((n % CICLO) + CICLO) % CICLO;
+    var placebo = idx >= ACTIVAS, st = stateOf(v, d), taken = !!v.tomas[selected];
+    var esHoy = diff(d, hoy()) === 0;
+    $('d-title').textContent = cap(LONG.format(d));
+    var chips = [];
+    if (n < 0) chips.push('<span class="chip">Antes del inicio</span>');
+    else {
+      chips.push('<span class="chip">Pastilla ' + (idx + 1) + ' de ' + CICLO + '</span>');
+      chips.push('<span class="chip' + (placebo ? ' rojo' : '') + '">' + (placebo ? 'Placebo (roja)' : 'Activa (blanca)') + '</span>');
+    }
+    if (taken) chips.push('<span class="chip ok">Tomada ' + horaDe(v.tomas[selected]) + '</span>');
+    else if (st === 'missed') chips.push('<span class="chip warn">No marcada</span>');
+    else if (st === 'today') chips.push('<span class="chip">Hoy</span>');
+    else chips.push('<span class="chip">Pendiente</span>');
+    $('d-chips').innerHTML = chips.join('');
+    var future = diff(d, hoy()) > 0 || n < 0;
+    var btn = $('d-btn');
+    btn.hidden = el;
+    btn.disabled = future;
+    btn.textContent = taken ? 'Desmarcar' : (st === 'missed' ? 'Marcar como tomada ahora' : 'Marcar como tomada');
+    btn.className = 'btn' + (taken ? '' : ' primary');
+    var note = '';
+    if (future) note = n < 0 ? 'Este día es anterior al inicio del blíster.' : 'Todavía no llega este día.';
+    else if (el) note = taken ? '' : (st === 'missed' ? 'Ella no marcó este día.' : 'Solo ella puede marcar las pastillas.');
+    else if (taken) note = esHoy ? 'Listo por hoy. Gracias por cuidarte.' : 'Toca Desmarcar si la marcaste por error.';
+    else if (st === 'missed') note = 'Se guardará la hora en que la marques, no la de ese día.';
+    $('d-note').className = 'note' + (taken && esHoy && !el ? ' kind' : '');
+    $('d-note').textContent = note;
+  }
+
+  function renderStatus(v) {
+    var box = $('status'), t = hoy(), n = diff(t, parse(v.inicio));
+    var title, note = '', cls = 'card status';
+    var chips = [];
+    if (n < 0) {
+      title = 'El blíster empieza el ' + LONG.format(parse(v.inicio));
+    } else {
+      var idx = n % CICLO, placebo = idx >= ACTIVAS;
+      var ts = v.tomas[iso(t)];
+      if (ts) { cls += ' ok'; title = 'Ella ya se tomó la pastilla de hoy'; note = 'La marcó a las ' + horaDe(ts) + '.'; }
+      else {
+        var p = v.hora.split(':'), objetivo = +p[0] * 60 + +p[1], ahora = new Date().getHours() * 60 + new Date().getMinutes();
+        if (ahora >= objetivo + 60) { cls += ' warn'; title = 'Todavía no marca la pastilla de hoy'; note = 'Su aviso era a las ' + v.hora + '.'; }
+        else { title = 'Todavía no marca la pastilla de hoy'; note = 'Su aviso es a las ' + v.hora + '.'; }
+      }
+      chips.push('<span class="chip' + (placebo ? ' rojo' : '') + '">Pastilla ' + (idx + 1) + ' de ' + CICLO + (placebo ? ' · placebo' : '') + '</span>');
+      var cStart = add(parse(v.inicio), currentCycle(v) * CICLO), sin = 0;
+      for (var i = 0; i < CICLO; i++) { var d = add(cStart, i); if (diff(d, t) < 0 && !v.tomas[iso(d)]) sin++; }
+      if (sin > 0) chips.push('<span class="chip warn">' + sin + (sin === 1 ? ' día sin marcar' : ' días sin marcar') + ' en este blíster</span>');
+    }
+    box.className = cls;
+    $('st-title').textContent = title;
+    $('st-note').textContent = note;
+    $('st-chips').innerHTML = chips.join('');
+  }
+
+  function renderRestock(v) {
+    var r = restockInfo(v), t = hoy(), bought = !!v.compradas[r.desde];
+    var title, note, cls, btn = 'Ya la compré';
+    if (bought) { cls = 'done'; title = 'Caja comprada'; note = 'La siguiente empieza el ' + LONG.format(r.next) + '.'; btn = 'Desmarcar'; }
+    else if (t < r.alertStart) { cls = 'calm'; title = 'Comprar el ' + LONG.format(r.buy); note = 'Esta caja termina el ' + LONG.format(r.last) + '. El aviso empieza el ' + LONG.format(r.alertStart) + '.'; }
+    else if (t <= r.buy) {
+      cls = 'due';
+      title = diff(r.buy, t) === 0 ? 'Hoy toca comprar la próxima caja' : 'Toca comprar la próxima caja el ' + LONG.format(r.buy);
+      note = 'Esta caja termina el ' + LONG.format(r.last) + '. Comprándola antes no queda ningún día sin pastilla.';
+    } else {
+      cls = 'late'; title = 'Ya pasó el día de compra';
+      var left = diff(r.last, t);
+      note = 'Esta caja termina el ' + LONG.format(r.last) + (left > 0 ? ' (en ' + left + (left === 1 ? ' día)' : ' días)') : '') + '. Hay que comprar lo antes posible.';
+    }
+    $('restock').className = 'restock ' + cls;
+    $('r-title').textContent = title;
+    $('r-note').textContent = note;
+    $('r-btn').textContent = btn;
+    $('r-btn').className = 'btn' + (bought ? '' : ' primary');
+    $('r-btn').dataset.caja = r.desde;
+    $('r-btn').dataset.bought = bought ? '1' : '';
+  }
+
+  function renderFoot() {
+    var parts = [];
+    if (!online) parts.push('Sin conexión' + (pending.length ? ' · ' + pending.length + (pending.length === 1 ? ' cambio por enviar' : ' cambios por enviar') : ''));
+    else parts.push(lastSync ? 'Sincronizado ' + HM.format(lastSync) : 'Sincronizando…');
+    var ps = pushState();
+    if (ps === 'activo') parts.push('Avisos activados');
+    $('foot-text').textContent = parts.join(' · ');
+    $('led').className = 'led' + (online ? '' : ' off');
+  }
+
+  /* ---------- notificaciones (OneSignal) ---------- */
+  var os = null, osReady = false, osInit = false, osFailed = false;
+  function standalone() { return navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches); }
+  function osConfigured() { return CFG.ONESIGNAL_APP_ID && CFG.ONESIGNAL_APP_ID.indexOf('PEGA-') !== 0; }
+  function pushState() {
+    if (!osConfigured()) return 'sinconfig';
+    if (!standalone()) return 'instalar';
+    if (osFailed) return 'fallo';
+    if (!osReady) return 'cargando';
+    try {
+      if (!os.Notifications.isPushSupported()) return 'nosoportado';
+      if (os.Notifications.permission && os.User.PushSubscription.optedIn !== false) return 'activo';
+      if (typeof Notification !== 'undefined' && Notification.permission === 'denied') return 'bloqueado';
+    } catch (e) { return 'fallo'; }
+    return 'activar';
+  }
+  function renderPush() {
+    var box = $('push'), btn = $('push-btn'), s = pushState();
+    var el = sess && sess.quien === 'el';
+    var T = {
+      instalar: ['Instala la app para recibir avisos', 'En Safari toca Compartir (el cuadrado con la flecha) y elige «Añadir a pantalla de inicio». Después abre la app desde el ícono nuevo.'],
+      activar: ['Activa los avisos', el ? 'Te avisaremos cuando ella marque la pastilla y cuando toque comprar la caja.' : 'Te avisaremos cada día a tu hora para que no se te pase ninguna.'],
+      bloqueado: ['Los avisos están bloqueados', 'Quita el ícono de la pantalla de inicio, vuelve a añadirlo desde Safari y toca «Activar avisos».'],
+      nosoportado: ['Este teléfono no puede recibir avisos', 'Necesita iOS 16.4 o más nuevo y tener la app instalada en la pantalla de inicio.'],
+      fallo: ['No se pudo preparar los avisos', 'Cierra la app y ábrela de nuevo. Si sigue igual, revisa que tengas internet.']
+    };
+    var show = T[s] !== undefined;
+    box.hidden = !show;
+    if (!show) return;
+    $('push-title').textContent = T[s][0];
+    $('push-text').textContent = T[s][1];
+    btn.hidden = s !== 'activar';
+    box.className = 'card push' + (s === 'activar' || s === 'instalar' ? '' : ' bad');
+  }
+  function initPush() {
+    if (!osConfigured() || osInit) { if (osInit && os && sess) loginPush(); return; }
+    osInit = true;
+    var base = location.pathname.replace(/[^/]*$/, '');
+    window.OneSignalDeferred = window.OneSignalDeferred || [];
+    window.OneSignalDeferred.push(async function (OneSignal) {
+      try {
+        await OneSignal.init({
+          appId: CFG.ONESIGNAL_APP_ID,
+          serviceWorkerPath: base.slice(1) + 'OneSignalSDKWorker.js',
+          serviceWorkerParam: { scope: base }
+        });
+        os = OneSignal;
+        os.Notifications.addEventListener('permissionChange', function () { renderPush(); renderFoot(); });
+        await loginPush();
+      } catch (e) { console.warn('OneSignal', e); osFailed = true; renderPush(); }
+    });
+  }
+  async function loginPush() {
+    if (!os || !sess) return;
+    try { await os.login(sess.quien === 'el' ? 'el' : 'ella'); osReady = true; } catch (e) { console.warn('OneSignal login', e); osFailed = true; }
+    renderPush(); renderFoot();
+  }
+
+  /* ---------- avisos en pantalla ---------- */
+  var toastTimer = null;
+  function toast(msg) {
+    var t = $('toast'); t.textContent = msg; t.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.hidden = true; }, 4200);
+  }
+
+  /* ---------- eventos ---------- */
+  $('go-ella').addEventListener('click', function () { entrar('ella'); });
+  $('go-el').addEventListener('click', function () { entrar('el'); });
+  $('code').addEventListener('keydown', function (e) { if (e.key === 'Enter') entrar('ella'); });
+  $('retry').addEventListener('click', function () { loadingErr = ''; render(); sync(); });
+  $('logout').addEventListener('click', function () { logout(''); });
+  $('setup-save').addEventListener('click', function () {
+    var d = $('setup-date').value;
+    if (!d) { toast('Elige una fecha.'); return; }
+    queue('config', { inicio: d });
+    viewCycle = 0; selected = iso(hoy());
+  });
+  $('grid').addEventListener('click', function (e) {
+    var b = e.target.closest('.pill'); if (!b) return;
+    selected = b.dataset.date; render();
+  });
+  $('d-btn').addEventListener('click', function () {
+    var v = view(); if (!v) return;
+    queue('marcar', { fecha: selected, tomada: !v.tomas[selected] });
+  });
+  $('prev').addEventListener('click', function () { var v = view(); if (viewCycle > 0) { viewCycle--; selected = iso(add(parse(v.inicio), viewCycle * CICLO)); render(); } });
+  $('next').addEventListener('click', function () { var v = view(); viewCycle++; selected = iso(add(parse(v.inicio), viewCycle * CICLO)); render(); });
+  $('start').addEventListener('change', function (e) {
+    if (!e.target.value) return;
+    queue('config', { inicio: e.target.value });
+    viewCycle = currentCycle(view()); selected = iso(hoy());
+  });
+  $('remind').addEventListener('change', function (e) { queue('config', { hora: e.target.value || '21:00' }); });
+  $('buyday').addEventListener('change', function (e) { queue('config', { diaCompra: +e.target.value }); });
+  $('r-btn').addEventListener('click', function (e) {
+    var b = e.currentTarget;
+    queue('comprada', { caja: b.dataset.caja, comprada: !b.dataset.bought });
+  });
+  $('push-btn').addEventListener('click', function () {
+    if (!os) return;
+    Promise.resolve(os.Notifications.requestPermission()).then(function () { renderPush(); renderFoot(); }, function () { renderPush(); });
+  });
+  $('test-push').addEventListener('click', async function () {
+    try {
+      var r = await api('probar');
+      if (!r.ok) { if (!fatal(r.error)) toast('No se pudo enviar la prueba.'); return; }
+      toast(r.enviado ? 'Enviado. Debería llegar en unos segundos.' : 'No se pudo enviar. Revisa que los avisos estén activados en este teléfono.');
+    } catch (e) { toast('Sin conexión.'); }
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && sess) { selected = selected || iso(hoy()); render(); sync(); }
+  });
+  window.addEventListener('online', function () { if (sess) sync(); });
+
+  /* ---------- arranque ---------- */
+  function start() {
+    $('entry').hidden = true; $('app').hidden = false;
+    var v = view();
+    if (v && v.inicio) { viewCycle = currentCycle(v); selected = iso(hoy()); }
+    render();
+    sync();
+    initPush();
+    clearInterval(timer);
+    timer = setInterval(function () { if (document.visibilityState === 'visible') sync(); }, POLL_MS);
+  }
+  if (!CFG.SCRIPT_URL || CFG.SCRIPT_URL.indexOf('PEGA-') === 0) {
+    document.body.innerHTML = '<div class="wrap"><section class="card"><h2>Falta configurar la app</h2><p class="note">Abre el archivo config.js y pega la dirección del servidor (Apps Script).</p></section></div>';
+    return;
+  }
+  if (sess) start(); else $('entry').hidden = false;
+})();
+</script>
+</body>
+</html>
