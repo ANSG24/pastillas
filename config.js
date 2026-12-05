@@ -2,6 +2,6 @@
 window.PASTILLAS_CONFIG = {
   // La dirección que te da Google al publicar el Apps Script (termina en /exec)
   SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbzS_Bq7jN7b3a5TAY_0Urq2PWSAlO7XVs40i7jQrIXPpVf4E_zH0yX1elLZvD0Atv8d/exec',
-  // El App ID de OneSignal
-  ONESIGNAL_APP_ID: '61fb4b98-01db-4724-aa94-1c8e1b44cba2'
+  // La clave pública que te mostró Cloudflare (empieza con B, unos 87 caracteres)
+  VAPID_PUBLIC: 'BCwVPlhPPQRluPwzSJ6Uh55AoIEcuKH9luoz6ekb3NRlJ_EhL5XFgWLh2t-S4QplKFlBL3MPjeYBfpeyb9P64y0'
 };
