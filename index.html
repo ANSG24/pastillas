@@ -17,7 +17,6 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&family=Quicksand:wght@500;700&display=swap">
 <script src="config.js"></script>
-<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <style>
 
 /* Layout: encabezado cálido con saludo, blíster perlado rosa a escala de la foto (3 filas de 8, fila central corrida, 4 placebo abajo a la derecha), panel de detalle y ajustes. */
@@ -491,8 +490,8 @@ body { margin: 0; min-height: 100vh; }
     } finally { $('go-ella').disabled = $('go-el').disabled = false; }
   }
   function logout(msg) {
-    try { if (window.OneSignal && osReady) window.OneSignal.logout(); } catch (e) {}
-    sess = null; server = null; pending = []; osReady = false; store();
+    try { if (pushSubscription && sess) apiRaw(sess.codigo, sess.quien, 'desuscribir', { endpoint: pushSubscription.endpoint }).catch(function () {}); } catch (e) {}
+    sess = null; server = null; pending = []; store();
     clearInterval(timer); timer = null;
     $('app').hidden = true; $('entry').hidden = false;
     $('entry-err').textContent = msg || '';
@@ -677,20 +676,25 @@ body { margin: 0; min-height: 100vh; }
     $('led').className = 'led' + (online ? '' : ' off');
   }
 
-  /* ---------- notificaciones (OneSignal) ---------- */
-  var os = null, osReady = false, osInit = false, osFailed = false;
+  /* ---------- notificaciones (Web Push) ---------- */
+  var pushReg = null, pushSubscription = null, pushFailed = false, pushBusy = false;
   function standalone() { return navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches); }
-  function osConfigured() { return CFG.ONESIGNAL_APP_ID && CFG.ONESIGNAL_APP_ID.indexOf('PEGA-') !== 0; }
+  function pushConfigured() { return CFG.VAPID_PUBLIC && CFG.VAPID_PUBLIC.indexOf('PEGA-') !== 0; }
+  function pushSupported() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
+  function claveABytes(b64) {
+    var s = (b64 + '='.repeat((4 - b64.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/');
+    var raw = atob(s), out = new Uint8Array(raw.length);
+    for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  }
   function pushState() {
-    if (!osConfigured()) return 'sinconfig';
+    if (!pushConfigured()) return 'sinconfig';
     if (!standalone()) return 'instalar';
-    if (osFailed) return 'fallo';
-    if (!osReady) return 'cargando';
-    try {
-      if (!os.Notifications.isPushSupported()) return 'nosoportado';
-      if (os.Notifications.permission && os.User.PushSubscription.optedIn !== false) return 'activo';
-      if (typeof Notification !== 'undefined' && Notification.permission === 'denied') return 'bloqueado';
-    } catch (e) { return 'fallo'; }
+    if (!pushSupported()) return 'nosoportado';
+    if (pushFailed) return 'fallo';
+    if (Notification.permission === 'denied') return 'bloqueado';
+    if (!pushReg) return 'cargando';
+    if (Notification.permission === 'granted' && pushSubscription) return 'activo';
     return 'activar';
   }
   function renderPush() {
@@ -711,27 +715,21 @@ body { margin: 0; min-height: 100vh; }
     btn.hidden = s !== 'activar';
     box.className = 'card push' + (s === 'activar' || s === 'instalar' ? '' : ' bad');
   }
-  function initPush() {
-    if (!osConfigured() || osInit) { if (osInit && os && sess) loginPush(); return; }
-    osInit = true;
-    var base = location.pathname.replace(/[^/]*$/, '');
-    window.OneSignalDeferred = window.OneSignalDeferred || [];
-    window.OneSignalDeferred.push(async function (OneSignal) {
-      try {
-        await OneSignal.init({
-          appId: CFG.ONESIGNAL_APP_ID,
-          serviceWorkerPath: base.slice(1) + 'OneSignalSDKWorker.js',
-          serviceWorkerParam: { scope: base }
-        });
-        os = OneSignal;
-        os.Notifications.addEventListener('permissionChange', function () { renderPush(); renderFoot(); });
-        await loginPush();
-      } catch (e) { console.warn('OneSignal', e); osFailed = true; renderPush(); }
-    });
+  // Le cuenta al servidor qué teléfono es este (se repite en cada inicio por si el iPhone cambió la suscripción).
+  async function enviarSuscripcion() {
+    if (!sess || !pushSubscription) return;
+    try { await api('suscribir', { sub: pushSubscription.toJSON() }); } catch (e) { /* se reintenta la próxima vez */ }
   }
-  async function loginPush() {
-    if (!os || !sess) return;
-    try { await os.login(sess.quien === 'el' ? 'el' : 'ella'); osReady = true; } catch (e) { console.warn('OneSignal login', e); osFailed = true; }
+  async function initPush() {
+    if (!pushConfigured() || !pushSupported() || !standalone()) { renderPush(); return; }
+    if (pushReg) { if (Notification.permission === 'granted') await enviarSuscripcion(); return; }
+    try {
+      var reg = await navigator.serviceWorker.register('sw.js', { scope: './' });
+      await navigator.serviceWorker.ready;
+      pushSubscription = await reg.pushManager.getSubscription();
+      pushReg = reg;
+      if (Notification.permission === 'granted' && pushSubscription) await enviarSuscripcion();
+    } catch (e) { console.warn('Avisos', e); pushFailed = true; }
     renderPush(); renderFoot();
   }
 
@@ -775,15 +773,26 @@ body { margin: 0; min-height: 100vh; }
     var b = e.currentTarget;
     queue('comprada', { caja: b.dataset.caja, comprada: !b.dataset.bought });
   });
-  $('push-btn').addEventListener('click', function () {
-    if (!os) return;
-    Promise.resolve(os.Notifications.requestPermission()).then(function () { renderPush(); renderFoot(); }, function () { renderPush(); });
+  $('push-btn').addEventListener('click', async function () {
+    if (pushBusy || !pushReg) return;
+    pushBusy = true;
+    try {
+      var permiso = await Notification.requestPermission(); // iPhone lo exige justo al tocar el botón
+      if (permiso === 'granted') {
+        var vieja = await pushReg.pushManager.getSubscription();
+        if (vieja) await vieja.unsubscribe();
+        pushSubscription = await pushReg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: claveABytes(CFG.VAPID_PUBLIC) });
+        await enviarSuscripcion();
+        toast('Avisos activados.');
+      }
+    } catch (e) { console.warn('Activar avisos', e); toast('No se pudieron activar los avisos. Inténtalo otra vez.'); }
+    pushBusy = false; renderPush(); renderFoot();
   });
   $('test-push').addEventListener('click', async function () {
     try {
       var r = await api('probar');
       if (!r.ok) { if (!fatal(r.error)) toast('No se pudo enviar la prueba.'); return; }
-      toast(r.enviado ? 'Enviado. Debería llegar en unos segundos.' : 'No se pudo enviar. Revisa que los avisos estén activados en este teléfono.');
+      toast(r.enviado ? 'Enviado. Debería llegar en unos segundos.' : (r.detalle === 'sin-telefono' ? 'Este teléfono aún no está registrado. Toca «Activar avisos» primero.' : 'No se pudo enviar' + (r.detalle ? ' (' + (r.codigo || '') + ' ' + String(r.detalle).slice(0, 60) + ')' : '') + '.'));
     } catch (e) { toast('Sin conexión.'); }
   });
   document.addEventListener('visibilitychange', function () {
