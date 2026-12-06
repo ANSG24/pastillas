@@ -246,6 +246,48 @@ body { margin: 0; min-height: 100vh; }
   background: var(--fg); color: var(--bg); padding: 12px 18px; border-radius: 999px; font-weight: 700; font-size: .875rem;
   max-width: calc(100vw - 32px); text-align: center; z-index: 20; box-shadow: 0 10px 28px var(--shadow);
 }
+
+.chev { transition: transform .15s ease; }
+details.card > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 14px; padding: 16px; min-height: 60px; }
+details.card > summary::-webkit-details-marker { display: none; }
+details.card { padding: 0; gap: 0; }
+details.card[open] > summary .chev { transform: rotate(90deg); }
+details.card > summary:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; border-radius: 24px; }
+.optlist { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+.opt { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 13px 16px; border-bottom: 1px solid var(--line); min-height: 58px; }
+.opt:last-child { border-bottom: 0; }
+.opt.off { opacity: .5; }
+.otxt { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.otxt b { font-weight: 700; line-height: 1.3; }
+.otxt small { color: var(--muted); font-size: .8rem; line-height: 1.35; }
+.sw { -webkit-appearance: none; appearance: none; width: 52px; height: 32px; border-radius: 99px; background: var(--line); position: relative; flex: none; cursor: pointer; border: 0; margin: 0; transition: background .15s ease; }
+.sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.35); transition: transform .15s ease; }
+.sw:checked { background: var(--accent); }
+.sw:checked::after { transform: translateX(20px); }
+.sw:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.sel { font: inherit; font-size: 16px; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; min-height: 44px; max-width: 52%; flex: none; }
+.sel:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.nudge { margin-top: 8px; align-self: flex-start; }
+.histbody { border-top: 1px solid var(--line); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.hb { border: 1px solid var(--line); border-radius: 16px; background: var(--bg); }
+.hb > summary { padding: 11px 14px; cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: baseline; gap: 4px 12px; flex-wrap: wrap; min-height: 44px; }
+.hb > summary::-webkit-details-marker { display: none; }
+.hb > summary b { font-family: var(--font-display); }
+.hb > summary span { color: var(--muted); font-size: .8125rem; }
+.hb > summary::after { content: "+"; font-weight: 700; color: var(--accent); margin-left: auto; }
+.hb[open] > summary::after { content: "–"; }
+.hrows { list-style: none; margin: 0; padding: 0 14px 8px; }
+.hrows li { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 1px 12px; padding: 8px 0; border-top: 1px solid var(--line); font-size: .9rem; align-items: baseline; }
+.hd { font-weight: 700; }
+.hd small { display: block; color: var(--muted); font-weight: 600; font-size: .75rem; }
+.hd small.rojo { color: var(--placebo); }
+.hs { text-align: right; }
+.hs.ok { color: var(--ok); font-weight: 700; }
+.hs.warn { color: var(--warn); font-weight: 700; }
+.hs.mut { color: var(--muted); }
+.hs small { display: block; color: var(--muted); font-size: .75rem; }
+.hrows li.ev { display: block; color: var(--muted); font-size: .84rem; font-style: italic; }
+.histnote { color: var(--muted); font-size: .85rem; padding: 4px 4px 0; margin: 0; }
 </style>
 </head>
 <body>
@@ -283,9 +325,9 @@ body { margin: 0; min-height: 100vh; }
   </section>
 
   <section class="card" id="setup" hidden>
-    <h2>¿Qué día empieza el blíster?</h2>
-    <p class="note">Elige el día en que se tomó la primera pastilla blanca. Desde ahí la app calcula la fecha de cada pastilla.</p>
-    <label for="setup-date" class="lbl">Primer día</label>
+    <h2 id="setup-title">¿Qué día empieza el blíster?</h2>
+    <p class="note" id="setup-note">Elige el día en que se tomó la primera pastilla blanca. Desde ahí la app calcula la fecha de cada pastilla.</p>
+    <label for="setup-date" class="lbl" id="setup-lbl">Primer día</label>
     <input class="field" id="setup-date" type="date">
     <button class="btn primary" id="setup-save" type="button">Guardar</button>
   </section>
@@ -293,7 +335,9 @@ body { margin: 0; min-height: 100vh; }
   <div id="main" hidden style="display:contents">
     <section class="card status" id="status" hidden aria-live="polite">
       <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.8"/></svg></span>
-      <div class="stx"><span class="lbl">Hoy</span><b class="big" id="st-title"></b><span class="note" id="st-note"></span><div class="chips" id="st-chips"></div></div>
+      <div class="stx"><span class="lbl">Hoy</span><b class="big" id="st-title"></b><span class="note" id="st-note"></span><div class="chips" id="st-chips"></div>
+        <button class="btn nudge" id="nudge" type="button" hidden>Recordarle que se la tome</button>
+        <span class="note" id="nudge-note"></span></div>
     </section>
 
     <section class="card push" id="push" hidden>
@@ -338,17 +382,11 @@ body { margin: 0; min-height: 100vh; }
 
     <h3 class="sec">Rutina</h3>
     <section class="settings">
-      <div class="setting">
+      <div class="setting" id="start-box">
         <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="8.5" cy="14.5" r=".9" fill="currentColor"/><circle cx="12" cy="14.5" r=".9" fill="currentColor"/><circle cx="15.5" cy="14.5" r=".9" fill="currentColor"/></svg></span>
         <span class="txt"><span class="lbl">Inicio del blíster</span><span class="val" id="start-val"></span></span>
         <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
         <input id="start" type="date" aria-label="Día en que empieza el blíster">
-      </div>
-      <div class="setting">
-        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17.5V11a6 6 0 0112 0v6.5l1.5 1.5h-15L6 17.5z"/><path d="M10 21a2.2 2.2 0 004 0"/></svg></span>
-        <span class="txt"><span class="lbl">Aviso diario</span><span class="val" id="remind-val"></span></span>
-        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
-        <input id="remind" type="time" aria-label="Hora del aviso diario">
       </div>
       <div class="setting" id="buyday-box">
         <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2.4l2.1 11h10.2l2-8H6.4"/><circle cx="9" cy="19.2" r="1.3"/><circle cx="17" cy="19.2" r="1.3"/></svg></span>
@@ -359,6 +397,19 @@ body { margin: 0; min-height: 100vh; }
         </select>
       </div>
     </section>
+
+    <h3 class="sec">Avisos</h3>
+    <details class="card" id="opts">
+      <summary><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17.5V11a6 6 0 0112 0v6.5l1.5 1.5h-15L6 17.5z"/><path d="M10 21a2.2 2.2 0 004 0"/></svg></span><span class="txt"><span class="lbl">Avisos y recordatorios</span><span class="val" id="opts-sum">Elige qué avisos recibes y cuándo</span></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+      <div class="optlist" id="opts-ella" hidden><label class="opt"><span class="otxt"><b>Recordatorio diario</b><small>Te avisa a tu hora para que tomes la pastilla.</small></span><input class="sw" type="checkbox" role="switch" data-k="avisoDiario"></label><label class="opt"><span class="otxt"><b>Hora del aviso</b><small>Todos tus avisos salen a esta hora.</small></span><input class="sel" type="time" data-k="hora" data-t="hora" aria-label="Hora de tus avisos"></label><label class="opt" data-dep="avisoDiario"><span class="otxt"><b>Si no la marcas, repetir</b></span><select class="sel" data-k="repetir" data-t="num"><option value="0">No repetir</option><option value="30">A los 30 min</option><option value="60">A la hora</option><option value="120">A las 2 horas</option></select></label><label class="opt"><span class="otxt"><b>Avisarme en los días de placebo</b><small>Son las 4 pastillas rojas. Si lo apagas, no recibes aviso esos días.</small></span><input class="sw" type="checkbox" role="switch" data-k="avisarPlacebo"></label><label class="opt"><span class="otxt"><b>Avisarme cuando empiece una caja nueva</b><small>El día en que toca abrir la caja nueva.</small></span><input class="sw" type="checkbox" role="switch" data-k="cajaNueva"></label><label class="opt" data-dep="cajaNueva"><span class="otxt"><b>Avisarme también antes</b><small>Para que revises que la tienes lista.</small></span><select class="sel" data-k="cajaNuevaAntes" data-t="num"><option value="0">No</option><option value="1">1 día antes</option><option value="2">2 días antes</option><option value="3">3 días antes</option></select></label><label class="opt"><span class="otxt"><b>Permitir recordatorios de él</b><small>Él puede mandarte un aviso si todavía no marcaste.</small></span><input class="sw" type="checkbox" role="switch" data-k="permitirRecordar"></label></div>
+      <div class="optlist" id="opts-el" hidden><label class="opt"><span class="otxt"><b>Cuando ella marque su pastilla</b><small>Te llega el aviso «Pastilla tomada».</small></span><input class="sw" type="checkbox" role="switch" data-k="avisoMarca"></label><label class="opt"><span class="otxt"><b>Avisarme para comprar la caja</b><small>Se repite cada día hasta que marques «Ya la compré».</small></span><input class="sw" type="checkbox" role="switch" data-k="avisoCompra"></label><label class="opt" data-dep="avisoCompra"><span class="otxt"><b>Empezar a avisar</b></span><select class="sel" data-k="compraDias" data-t="num"><option value="0">El mismo día de compra</option><option value="1">1 día antes</option><option value="2">2 días antes</option><option value="3">3 días antes</option><option value="4">4 días antes</option><option value="5">5 días antes</option><option value="6">6 días antes</option></select></label><label class="opt" data-dep="avisoCompra"><span class="otxt"><b>Hora del aviso de compra</b></span><select class="sel" data-k="compraHora" data-t="num"><option value="0">00:00</option><option value="1">01:00</option><option value="2">02:00</option><option value="3">03:00</option><option value="4">04:00</option><option value="5">05:00</option><option value="6">06:00</option><option value="7">07:00</option><option value="8">08:00</option><option value="9">09:00</option><option value="10">10:00</option><option value="11">11:00</option><option value="12">12:00</option><option value="13">13:00</option><option value="14">14:00</option><option value="15">15:00</option><option value="16">16:00</option><option value="17">17:00</option><option value="18">18:00</option><option value="19">19:00</option><option value="20">20:00</option><option value="21">21:00</option><option value="22">22:00</option><option value="23">23:00</option></select></label></div>
+    </details>
+
+    <h3 class="sec">Historial</h3>
+    <details class="card" id="hist">
+      <summary><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg></span><span class="txt"><span class="lbl">Historial de tomas</span><span class="val">Por blíster, con fecha y hora</span></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+      <div class="histbody" id="hist-body"></div>
+    </details>
   </div>
 
   <footer class="foot">
@@ -380,7 +431,10 @@ body { margin: 0; min-height: 100vh; }
   var LONG = new Intl.DateTimeFormat('es-CL', { weekday: 'long', day: 'numeric', month: 'long' });
   var SHORT = new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'short' });
   var HM = new Intl.DateTimeFormat('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false });
-  var CICLO = 28, ACTIVAS = 24, AVISO_COMPRA = 3, POLL_MS = 30000;
+  var CICLO = 28, ACTIVAS = 24, POLL_MS = 30000;
+  var DEF = { hora: '21:00', diaCompra: 1, avisoDiario: true, repetir: 60, avisarPlacebo: true, cajaNueva: true, cajaNuevaAntes: 1, permitirRecordar: true, avisoMarca: true, avisoCompra: true, compraHora: 10, compraDias: 3 };
+  var FDIA = new Intl.DateTimeFormat('es-CL', { weekday: 'short', day: 'numeric', month: 'short' });
+  var FHORA = new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
 
   function $(id) { return document.getElementById(id); }
   function iso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
@@ -417,14 +471,25 @@ body { margin: 0; min-height: 100vh; }
 
   function applyOp(v, op) {
     var p = op.payload;
-    if (op.accion === 'marcar') { if (p.tomada) v.tomas[p.fecha] = op.ts; else delete v.tomas[p.fecha]; }
-    else if (op.accion === 'config') { Object.keys(p).forEach(function (k) { v[k] = p[k]; }); }
+    if (op.accion === 'marcar') {
+      if (p.tomada) { if (!v.tomas[p.fecha]) v.tomas[p.fecha] = op.ts; }
+      else { if (v.tomas[p.fecha]) v.historial.push({ ts: op.ts, tipo: 'quitada', fecha: p.fecha, detalle: v.tomas[p.fecha], quien: 'ella' }); delete v.tomas[p.fecha]; }
+    }
+    else if (op.accion === 'config') {
+      if (p.inicio !== undefined && p.inicio !== v.inicio) v.historial.push({ ts: op.ts, tipo: 'inicio', fecha: p.inicio, detalle: v.inicio, quien: 'ella' });
+      Object.keys(p).forEach(function (k) { v[k] = p[k]; });
+    }
     else if (op.accion === 'comprada') { if (p.comprada) v.compradas[p.caja] = op.ts; else delete v.compradas[p.caja]; }
   }
   function view() {
     if (!server) return null;
     var c = server.config || {};
-    var v = { inicio: c.inicio || '', hora: c.hora || '21:00', diaCompra: c.diaCompra == null ? 1 : +c.diaCompra, tomas: Object.assign({}, server.tomas), compradas: Object.assign({}, server.compradas) };
+    var v = Object.assign({}, DEF);
+    Object.keys(DEF).forEach(function (k) { if (c[k] !== undefined && c[k] !== null && c[k] !== '') v[k] = c[k]; });
+    v.diaCompra = +v.diaCompra;
+    v.inicio = c.inicio || '';
+    v.tomas = Object.assign({}, server.tomas); v.compradas = Object.assign({}, server.compradas);
+    v.historial = (server.historial || []).slice();
     pending.forEach(function (op) { applyOp(v, op); });
     return v;
   }
@@ -449,7 +514,7 @@ body { margin: 0; min-height: 100vh; }
         var r = await api(op.accion, op.payload);
         if (!r.ok) {
           if (fatal(r.error)) return;
-          pending.shift(); store(); toast('No se pudo guardar ese cambio.'); continue;
+          pending.shift(); store(); toast(r.error === 'permiso' ? 'Ese cambio no lo puedes hacer desde este teléfono.' : 'No se pudo guardar ese cambio.'); continue;
         }
         pending.shift(); server = r; store();
       }
@@ -513,7 +578,7 @@ body { margin: 0; min-height: 100vh; }
     var desde = add(parse(v.inicio), cyc * CICLO), last = add(desde, CICLO - 1);
     var lim = add(last, -1);
     var buy = add(lim, -((lim.getDay() - v.diaCompra + 7) % 7));
-    return { desde: iso(desde), last: last, buy: buy, alertStart: add(buy, -AVISO_COMPRA), next: add(last, 1) };
+    return { desde: iso(desde), last: last, buy: buy, alertStart: add(buy, -v.compraDias), next: add(last, 1) };
   }
 
   /* ---------- pintar ---------- */
@@ -533,6 +598,9 @@ body { margin: 0; min-height: 100vh; }
       $('retry').hidden = !loadingErr;
     }
     $('setup').hidden = !(v && !configured);
+    $('setup-title').textContent = el ? 'Esperando a ella' : '¿Qué día empieza el blíster?';
+    $('setup-note').textContent = el ? 'Ella tiene que elegir el día en que empieza el blíster. Cuando lo haga, aparecerá todo aquí.' : 'Elige el día en que se tomó la primera pastilla blanca. Desde ahí la app calcula la fecha de cada pastilla.';
+    $('setup-lbl').hidden = $('setup-date').hidden = $('setup-save').hidden = el;
     $('main').hidden = !configured;
     if ($('setup-date').value === '') $('setup-date').value = iso(hoy());
     renderFoot();
@@ -542,7 +610,11 @@ body { margin: 0; min-height: 100vh; }
     $('status').hidden = !el;
     $('restock').hidden = !el;
     $('buyday-box').hidden = !el;
+    $('start-box').hidden = el; // solo ella cambia el día de inicio
+    $('opts-ella').hidden = el; $('opts-el').hidden = !el;
     if (el) { renderStatus(v); renderRestock(v); }
+    renderOpts(v);
+    renderHist(v);
 
     var cStart = add(parse(v.inicio), viewCycle * CICLO);
     var grid = $('grid');
@@ -577,9 +649,7 @@ body { margin: 0; min-height: 100vh; }
     $('cycle-range').textContent = SHORT.format(cStart) + ' – ' + SHORT.format(add(cStart, CICLO - 1));
     $('prev').disabled = viewCycle <= 0;
     $('start').value = v.inicio;
-    $('remind').value = v.hora;
     $('start-val').textContent = cap(LONG.format(parse(v.inicio)));
-    $('remind-val').textContent = v.hora + ' h';
     $('buyday').value = String(v.diaCompra);
     $('buyday-val').textContent = DAYNAMES[v.diaCompra];
     renderDetail(v);
@@ -629,8 +699,8 @@ body { margin: 0; min-height: 100vh; }
       if (ts) { cls += ' ok'; title = 'Ella ya se tomó la pastilla de hoy'; note = 'La marcó a las ' + horaDe(ts) + '.'; }
       else {
         var p = v.hora.split(':'), objetivo = +p[0] * 60 + +p[1], ahora = new Date().getHours() * 60 + new Date().getMinutes();
-        if (ahora >= objetivo + 60) { cls += ' warn'; title = 'Todavía no marca la pastilla de hoy'; note = 'Su aviso era a las ' + v.hora + '.'; }
-        else { title = 'Todavía no marca la pastilla de hoy'; note = 'Su aviso es a las ' + v.hora + '.'; }
+        if (ahora >= objetivo + 60) { cls += ' warn'; title = 'Todavía no marca la pastilla de hoy'; note = v.avisoDiario ? 'Su aviso era a las ' + v.hora + '.' : 'Tiene el aviso diario desactivado.'; }
+        else { title = 'Todavía no marca la pastilla de hoy'; note = v.avisoDiario ? 'Su aviso es a las ' + v.hora + '.' : 'Tiene el aviso diario desactivado.'; }
       }
       chips.push('<span class="chip' + (placebo ? ' rojo' : '') + '">Pastilla ' + (idx + 1) + ' de ' + CICLO + (placebo ? ' · placebo' : '') + '</span>');
       var cStart = add(parse(v.inicio), currentCycle(v) * CICLO), sin = 0;
@@ -641,6 +711,82 @@ body { margin: 0; min-height: 100vh; }
     $('st-title').textContent = title;
     $('st-note').textContent = note;
     $('st-chips').innerHTML = chips.join('');
+    var pendiente = n >= 0 && !v.tomas[iso(t)];
+    $('nudge').hidden = !(pendiente && v.permitirRecordar);
+    $('nudge-note').textContent = pendiente && !v.permitirRecordar ? 'Ella tiene desactivados los recordatorios de pareja.' : '';
+  }
+
+  /* ---------- opciones de avisos ---------- */
+  function renderOpts(v) {
+    var el = sess.quien === 'el';
+    [].forEach.call(document.querySelectorAll('[data-k]'), function (inp) {
+      var val = v[inp.dataset.k];
+      if (inp.type === 'checkbox') inp.checked = !!val;
+      else if (document.activeElement !== inp) inp.value = String(val);
+    });
+    [].forEach.call(document.querySelectorAll('[data-dep]'), function (row) {
+      var on = !!v[row.dataset.dep];
+      row.classList.toggle('off', !on);
+      row.querySelector('select, input').disabled = !on;
+    });
+    var n = 0;
+    if (el) { if (v.avisoMarca) n++; if (v.avisoCompra) n++; }
+    else { if (v.avisoDiario) n++; if (v.avisarPlacebo) n++; if (v.cajaNueva) n++; if (v.permitirRecordar) n++; }
+    $('opts-sum').textContent = n + (n === 1 ? ' aviso activado' : ' avisos activados');
+  }
+
+  /* ---------- historial ---------- */
+  var histSig = '';
+  function evTs(ts) { return FHORA.format(new Date(ts)); }
+  function renderHist(v) {
+    var box = $('hist-body');
+    var sig = JSON.stringify([v.inicio, v.tomas, v.historial, iso(hoy())]);
+    if (sig === histSig) return;
+    histSig = sig;
+    var abiertos = {};
+    [].forEach.call(box.querySelectorAll('details[data-c][open]'), function (d) { abiertos[d.dataset.c] = true; });
+    var primera = !box.children.length;
+    var start = parse(v.inicio), cur = currentCycle(v), out = [];
+    var enBlister = function (f) { var n = diff(parse(f), start); return n >= 0 ? Math.floor(n / CICLO) : -1; };
+    var otros = [];
+    v.historial.slice().reverse().forEach(function (e) {
+      if (e.tipo === 'inicio') {
+        otros.push(e.detalle
+          ? 'Cambió el inicio del blíster del ' + FDIA.format(parse(e.detalle)) + ' al ' + FDIA.format(parse(e.fecha)) + ' (' + evTs(e.ts) + ').'
+          : 'Eligió el primer día del blíster: ' + FDIA.format(parse(e.fecha)) + ' (' + evTs(e.ts) + ').');
+      } else if (e.tipo === 'quitada' && enBlister(e.fecha) < 0) {
+        otros.push('Quitó la marca del ' + FDIA.format(parse(e.fecha)) + ' (' + evTs(e.ts) + ').');
+      }
+    });
+    for (var c = cur; c >= 0; c--) {
+      var cStart = add(start, c * CICLO), rows = '', tomadas = 0, pasados = 0;
+      for (var i = 0; i < CICLO; i++) {
+        var d = add(cStart, i), k = iso(d), dd = diff(d, hoy());
+        if (dd > 0) break;
+        pasados++;
+        var ts = v.tomas[k], st, cl;
+        if (ts) {
+          tomadas++;
+          var tdt = new Date(ts);
+          if (iso(tdt) === k) { st = 'Tomada ' + HM.format(tdt); cl = 'ok'; }
+          else { st = 'Tomada ' + FHORA.format(tdt); cl = 'ok'; st += '<small>marcada después</small>'; }
+        } else if (dd === 0) { st = 'Pendiente de hoy'; cl = 'mut'; }
+        else { st = 'Sin marcar'; cl = 'warn'; }
+        rows += '<li><span class="hd">' + cap(FDIA.format(d)) + '<small' + (i >= ACTIVAS ? ' class="rojo"' : '') + '>Pastilla ' + (i + 1) + (i >= ACTIVAS ? ' · placebo' : '') + '</small></span><span class="hs ' + cl + '">' + st + '</span></li>';
+      }
+      v.historial.forEach(function (e) {
+        if (e.tipo === 'quitada' && enBlister(e.fecha) === c) {
+          rows += '<li class="ev">Se quitó la marca del ' + FDIA.format(parse(e.fecha)) + ' (estaba marcada el ' + evTs(e.detalle) + '). Cambio hecho el ' + evTs(e.ts) + '.</li>';
+        }
+      });
+      var abierto = (c in abiertos) ? abiertos[c] : (primera && c === cur);
+      out.push('<details class="hb" data-c="' + c + '"' + (abierto ? ' open' : '') + '><summary><b>Blíster ' + (c + 1) + '</b><span>' + SHORT.format(cStart) + ' – ' + SHORT.format(add(cStart, CICLO - 1)) + ' · ' + tomadas + ' de ' + pasados + ' tomadas</span></summary><ul class="hrows">' + rows + '</ul></details>');
+    }
+    if (otros.length) {
+      var abO = ('o' in abiertos) ? abiertos.o : false;
+      out.push('<details class="hb" data-c="o"' + (abO ? ' open' : '') + '><summary><b>Cambios de fecha</b><span>' + otros.length + (otros.length === 1 ? ' cambio' : ' cambios') + '</span></summary><ul class="hrows">' + otros.map(function (t) { return '<li class="ev">' + t + '</li>'; }).join('') + '</ul></details>');
+    }
+    box.innerHTML = out.join('');
   }
 
   function renderRestock(v) {
@@ -767,7 +913,30 @@ body { margin: 0; min-height: 100vh; }
     queue('config', { inicio: e.target.value });
     viewCycle = currentCycle(view()); selected = iso(hoy());
   });
-  $('remind').addEventListener('change', function (e) { queue('config', { hora: e.target.value || '21:00' }); });
+  [].forEach.call(document.querySelectorAll('[data-k]'), function (inp) {
+    inp.addEventListener('change', function () {
+      var t = inp.dataset.t || (inp.type === 'checkbox' ? 'bool' : 'str');
+      var val = t === 'bool' ? inp.checked : t === 'num' ? Number(inp.value) : (inp.value || '21:00');
+      var o = {}; o[inp.dataset.k] = val;
+      queue('config', o);
+    });
+  });
+  $('nudge').addEventListener('click', async function () {
+    var b = $('nudge'); if (b.disabled) return;
+    b.disabled = true;
+    try {
+      var r = await api('recordar');
+      if (!r.ok) {
+        if (fatal(r.error)) return;
+        var m = { espera: 'Espera ' + r.minutos + ' min para mandar otro.', bloqueado: 'Ella tiene desactivados los recordatorios.', 'ya-tomada': 'Ya se tomó la pastilla de hoy.', 'sin-inicio': 'Ella todavía no elige el día de inicio.', 'sin-pastilla': 'Hoy no hay pastilla en el blíster.', permiso: 'Solo él puede mandar recordatorios.' };
+        toast(m[r.error] || 'No se pudo enviar el recordatorio.');
+        if (r.error === 'ya-tomada' || r.error === 'bloqueado') sync();
+        return;
+      }
+      toast(r.enviado ? 'Recordatorio enviado.' : (r.detalle === 'sin-telefono' ? 'Ella todavía no activó los avisos en su teléfono.' : 'No se pudo enviar' + (r.detalle ? ' (' + (r.codigo || '') + ' ' + String(r.detalle).slice(0, 60) + ')' : '') + '.'));
+    } catch (e) { toast('Sin conexión.'); }
+    finally { b.disabled = false; }
+  });
   $('buyday').addEventListener('change', function (e) { queue('config', { diaCompra: +e.target.value }); });
   $('r-btn').addEventListener('click', function (e) {
     var b = e.currentTarget;
