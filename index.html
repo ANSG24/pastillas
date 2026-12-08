@@ -259,6 +259,23 @@ body { margin: 0; min-height: 100vh; }
 .card.push .btn { flex: none; min-height: 40px; padding: 8px 16px; }
 .push.bad { border-color: var(--warn); }
 
+
+/* ---- Aplazar y nombres ---- */
+details.aplazo { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; }
+details.aplazo > summary { cursor: pointer; font-weight: 700; font-size: .9rem; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 8px; list-style: none; color: var(--accent-strong, var(--accent)); }
+details.aplazo > summary::-webkit-details-marker { display: none; }
+details.aplazo > summary::after { content: '›'; font-size: 1.3rem; transition: transform .2s; }
+details.aplazo[open] > summary::after { transform: rotate(90deg); }
+details.aplazo.activo > summary { color: var(--warn); }
+.apbtns { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
+.apbtns .btn { flex: 1 1 130px; }
+.aprow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0; }
+.aprow input { font: inherit; min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); }
+.aprow .btn { flex: 1 1 160px; }
+.card.nombres { margin-top: 14px; gap: 10px; }
+.nrow { display: flex; flex-direction: column; gap: 4px; font-size: .8125rem; color: var(--muted); font-weight: 700; }
+.nrow input { font: inherit; font-weight: 400; min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
+
 /* ---- Ajustes ---- */
 #ajustes { display: flex; flex-direction: column; gap: 20px; }
 .ajtop { display: flex; align-items: center; gap: 12px; }
@@ -442,6 +459,13 @@ details.card > summary:focus-visible { outline: 3px solid var(--accent); outline
       <div class="chips" id="d-chips"></div>
       <p class="note" id="d-note"></p>
       <button class="btn primary" id="d-btn" type="button"></button>
+      <details class="aplazo" id="aplazo" hidden>
+        <summary id="ap-sum">Aplazar los avisos de hoy</summary>
+        <p class="note">Si hoy te la vas a tomar más tarde, no te avisaré hasta la hora que elijas. Mañana todo sigue a tu hora de siempre.</p>
+        <div class="apbtns"><button class="btn" type="button" data-ap="1"></button><button class="btn" type="button" data-ap="2"></button><button class="btn" type="button" data-ap="3"></button></div>
+        <div class="aprow"><input id="ap-time" type="time" aria-label="Hora hasta la que aplazas los avisos"><button class="btn" id="ap-go" type="button">Aplazar hasta esa hora</button></div>
+        <button class="link" id="ap-off" type="button" hidden>Quitar el aplazo y avisarme normal</button>
+      </details>
     </section>
 
   </div>
@@ -483,10 +507,17 @@ details.card > summary:focus-visible { outline: 3px solid var(--accent); outline
     <h3 class="sec">Avisos</h3>
     <details class="card" id="opts">
       <summary><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17.5V11a6 6 0 0112 0v6.5l1.5 1.5h-15L6 17.5z"/><path d="M10 21a2.2 2.2 0 004 0"/></svg></span><span class="txt"><span class="lbl">Avisos y recordatorios</span><span class="val" id="opts-sum">Elige qué avisos recibes y cuándo</span></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
-      <div class="optlist" id="opts-ella" hidden><label class="opt"><span class="otxt"><b>Recordatorio diario</b><small>Te avisa a tu hora para que tomes la pastilla.</small></span><input class="sw" type="checkbox" role="switch" data-k="avisoDiario"></label><label class="opt"><span class="otxt"><b>Hora del aviso</b><small>Todos tus avisos salen a esta hora.</small></span><input class="sel" type="time" data-k="hora" data-t="hora" aria-label="Hora de tus avisos"></label><label class="opt" data-dep="avisoDiario"><span class="otxt"><b>Si no la marcas, repetir</b></span><select class="sel" data-k="repetir" data-t="num"><option value="0">No repetir</option><option value="30">A los 30 min</option><option value="60">A la hora</option><option value="120">A las 2 horas</option></select></label><label class="opt"><span class="otxt"><b>Avisarme en los días de placebo</b><small>Son las 4 pastillas rojas. Si lo apagas, no recibes aviso esos días.</small></span><input class="sw" type="checkbox" role="switch" data-k="avisarPlacebo"></label><label class="opt"><span class="otxt"><b>Avisarme cuando empiece una caja nueva</b><small>El día en que toca abrir la caja nueva.</small></span><input class="sw" type="checkbox" role="switch" data-k="cajaNueva"></label><label class="opt" data-dep="cajaNueva"><span class="otxt"><b>Avisarme también antes</b><small>Para que revises que la tienes lista.</small></span><select class="sel" data-k="cajaNuevaAntes" data-t="num"><option value="0">No</option><option value="1">1 día antes</option><option value="2">2 días antes</option><option value="3">3 días antes</option></select></label><label class="opt"><span class="otxt"><b>Permitir recordatorios de él</b><small>Él puede mandarte un aviso si todavía no marcaste.</small></span><input class="sw" type="checkbox" role="switch" data-k="permitirRecordar"></label></div>
-      <div class="optlist" id="opts-el" hidden><label class="opt"><span class="otxt"><b>Cuando ella marque su pastilla</b><small>Te llega el aviso «Pastilla tomada».</small></span><input class="sw" type="checkbox" role="switch" data-k="avisoMarca"></label><label class="opt"><span class="otxt"><b>Avisarme para comprar la caja</b><small>Se repite cada día hasta que marques «Ya la compré».</small></span><input class="sw" type="checkbox" role="switch" data-k="avisoCompra"></label><label class="opt" data-dep="avisoCompra"><span class="otxt"><b>Empezar a avisar</b></span><select class="sel" data-k="compraDias" data-t="num"><option value="0">El mismo día de compra</option><option value="1">1 día antes</option><option value="2">2 días antes</option><option value="3">3 días antes</option><option value="4">4 días antes</option><option value="5">5 días antes</option><option value="6">6 días antes</option></select></label><label class="opt" data-dep="avisoCompra"><span class="otxt"><b>Hora del aviso de compra</b></span><select class="sel" data-k="compraHora" data-t="num"><option value="0">00:00</option><option value="1">01:00</option><option value="2">02:00</option><option value="3">03:00</option><option value="4">04:00</option><option value="5">05:00</option><option value="6">06:00</option><option value="7">07:00</option><option value="8">08:00</option><option value="9">09:00</option><option value="10">10:00</option><option value="11">11:00</option><option value="12">12:00</option><option value="13">13:00</option><option value="14">14:00</option><option value="15">15:00</option><option value="16">16:00</option><option value="17">17:00</option><option value="18">18:00</option><option value="19">19:00</option><option value="20">20:00</option><option value="21">21:00</option><option value="22">22:00</option><option value="23">23:00</option></select></label></div>
+      <div class="optlist" id="opts-ella" hidden><label class="opt"><span class="otxt"><b>Recordatorio diario</b><small>Te avisa a tu hora para que tomes la pastilla.</small></span><input class="sw" type="checkbox" role="switch" data-k="avisoDiario"></label><label class="opt"><span class="otxt"><b>Hora del aviso</b><small>Todos tus avisos salen a esta hora.</small></span><input class="sel" type="time" data-k="hora" data-t="hora" aria-label="Hora de tus avisos"></label><label class="opt" data-dep="avisoDiario"><span class="otxt"><b>Si no la marcas, repetir cada</b></span><select class="sel" data-k="repetir" data-t="num"><option value="0">No repetir</option><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">1 hora</option><option value="90">1 h 30 min</option><option value="120">2 horas</option></select></label><label class="opt" data-dep="avisoDiario"><span class="otxt"><b>Seguir recordando hasta</b><small>Pasada esa hora, ese día no se repite más. «Lo de siempre» son unas 4 horas desde el aviso.</small></span><select class="sel" id="hasta-sel" data-k="recordarHasta" data-t="txt"></select></label><label class="opt"><span class="otxt"><b>Avisarme en los días de placebo</b><small>Son las 4 pastillas rojas. Si lo apagas, no recibes aviso esos días.</small></span><input class="sw" type="checkbox" role="switch" data-k="avisarPlacebo"></label><label class="opt"><span class="otxt"><b>Avisarme cuando empiece una caja nueva</b><small>El día en que toca abrir la caja nueva.</small></span><input class="sw" type="checkbox" role="switch" data-k="cajaNueva"></label><label class="opt" data-dep="cajaNueva"><span class="otxt"><b>Avisarme también antes</b><small>Para que revises que la tienes lista.</small></span><select class="sel" data-k="cajaNuevaAntes" data-t="num"><option value="0">No</option><option value="1">1 día antes</option><option value="2">2 días antes</option><option value="3">3 días antes</option></select></label><label class="opt"><span class="otxt"><b>Permitir recordatorios de <span data-nom="el">él</span></b><small><span data-nom="el" data-cap>Él</span> puede mandarte un aviso si todavía no marcaste.</small></span><input class="sw" type="checkbox" role="switch" data-k="permitirRecordar"></label></div>
+      <div class="optlist" id="opts-el" hidden><label class="opt"><span class="otxt"><b>Cuando <span data-nom="ella">ella</span> marque su pastilla</b><small>Te llega el aviso «Pastilla tomada».</small></span><input class="sw" type="checkbox" role="switch" data-k="avisoMarca"></label><label class="opt"><span class="otxt"><b>Si <span data-nom="ella">ella</span> aplaza su pastilla</b><small>Te llega un aviso con la hora a la que la aplazó.</small></span><input class="sw" type="checkbox" role="switch" data-k="avisoAplazo"></label><label class="opt"><span class="otxt"><b>Avisarme para comprar la caja</b><small>Se repite cada día hasta que marques «Ya la compré».</small></span><input class="sw" type="checkbox" role="switch" data-k="avisoCompra"></label><label class="opt" data-dep="avisoCompra"><span class="otxt"><b>Empezar a avisar</b></span><select class="sel" data-k="compraDias" data-t="num"><option value="0">El mismo día de compra</option><option value="1">1 día antes</option><option value="2">2 días antes</option><option value="3">3 días antes</option><option value="4">4 días antes</option><option value="5">5 días antes</option><option value="6">6 días antes</option></select></label><label class="opt" data-dep="avisoCompra"><span class="otxt"><b>Hora del aviso de compra</b></span><select class="sel" data-k="compraHora" data-t="num"><option value="0">00:00</option><option value="1">01:00</option><option value="2">02:00</option><option value="3">03:00</option><option value="4">04:00</option><option value="5">05:00</option><option value="6">06:00</option><option value="7">07:00</option><option value="8">08:00</option><option value="9">09:00</option><option value="10">10:00</option><option value="11">11:00</option><option value="12">12:00</option><option value="13">13:00</option><option value="14">14:00</option><option value="15">15:00</option><option value="16">16:00</option><option value="17">17:00</option><option value="18">18:00</option><option value="19">19:00</option><option value="20">20:00</option><option value="21">21:00</option><option value="22">22:00</option><option value="23">23:00</option></select></label></div>
     </details>
 
+
+    <h3 class="sec">Nombres</h3>
+    <section class="card nombres">
+      <p class="note">Así se llaman en los avisos y en la app. Solo cambia lo que ves tú: la otra persona pone los suyos.</p>
+      <label class="nrow"><span>Mi nombre</span><input id="nm-yo" maxlength="20" autocomplete="off" autocapitalize="words"></label>
+      <label class="nrow"><span id="nm-otro-lbl">Nombre de él</span><input id="nm-otro" maxlength="20" autocomplete="off" autocapitalize="words"></label>
+    </section>
 
     <h3 class="sec">Estado de los avisos</h3>
     <section class="card diag" id="diag">
@@ -534,11 +565,23 @@ details.card > summary:focus-visible { outline: 3px solid var(--accent); outline
   var SHORT = new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'short' });
   var HM = new Intl.DateTimeFormat('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false });
   var CICLO = 28, ACTIVAS = 24, POLL_MS = 30000;
-  var DEF = { hora: '21:00', diaCompra: 1, avisoDiario: true, repetir: 60, avisarPlacebo: true, cajaNueva: true, cajaNuevaAntes: 1, permitirRecordar: true, avisoMarca: true, avisoCompra: true, compraHora: 10, compraDias: 3 };
+  var DEF = { hora: '21:00', diaCompra: 1, avisoDiario: true, repetir: 60, avisarPlacebo: true, cajaNueva: true, cajaNuevaAntes: 1, permitirRecordar: true, avisoMarca: true, avisoCompra: true, compraHora: 10, compraDias: 3, recordarHasta: '', avisoAplazo: true, aplazarFecha: '', aplazarHasta: '', n_ella_ella: '', n_ella_el: '', n_el_ella: '', n_el_el: '' };
   var FDIA = new Intl.DateTimeFormat('es-CL', { weekday: 'short', day: 'numeric', month: 'short' });
   var FHORA = new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
 
   function $(id) { return document.getElementById(id); }
+  // Nombre con el que ESTE teléfono llama a ella / a él (si no puso uno: «Ella» / «Él»).
+  function nm(v, persona, cap) {
+    var n = String((v && v['n_' + sess.quien + '_' + persona]) || '').trim();
+    if (n) return n;
+    return persona === 'ella' ? (cap ? 'Ella' : 'ella') : (cap ? 'Él' : 'él');
+  }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function hhmm(min) { return pad2(Math.floor(min / 60)) + ':' + pad2(min % 60); }
+  function toMin(t) { var p = String(t).split(':'); return +p[0] * 60 + +p[1]; }
+  function minAhora() { var d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
+  // ¿Ella aplazó los avisos de hoy y todavía no llega esa hora?
+  function aplazoActivo(v) { return !!(v.aplazarFecha === iso(hoy()) && v.aplazarHasta && toMin(v.aplazarHasta) > minAhora()); }
   function iso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function parse(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
   function add(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
@@ -581,6 +624,7 @@ details.card > summary:focus-visible { outline: 3px solid var(--accent); outline
       if (p.inicio !== undefined && p.inicio !== v.inicio) v.historial.push({ ts: op.ts, tipo: 'inicio', fecha: p.inicio, detalle: v.inicio, quien: 'ella' });
       Object.keys(p).forEach(function (k) { v[k] = p[k]; });
     }
+    else if (op.accion === 'aplazar') { v.aplazarFecha = p.hasta ? iso(hoy()) : ''; v.aplazarHasta = p.hasta || ''; }
     else if (op.accion === 'comprada') { if (p.comprada) v.compradas[p.caja] = op.ts; else delete v.compradas[p.caja]; }
   }
   function view() {
@@ -616,7 +660,7 @@ details.card > summary:focus-visible { outline: 3px solid var(--accent); outline
         var r = await api(op.accion, op.payload);
         if (!r.ok) {
           if (fatal(r.error)) return;
-          pending.shift(); store(); toast(r.error === 'permiso' ? 'Ese cambio no lo puedes hacer desde este teléfono.' : 'No se pudo guardar ese cambio.'); continue;
+          pending.shift(); store(); toast(r.error === 'permiso' ? 'Ese cambio no lo puedes hacer desde este teléfono.' : r.error === 'pasada' ? 'Esa hora ya pasó: elige una más tarde.' : r.error === 'ya-tomada' ? 'Ya marcaste la pastilla de hoy.' : 'No se pudo guardar ese cambio.'); continue;
         }
         pending.shift(); server = r; store();
       }
@@ -708,7 +752,8 @@ details.card > summary:focus-visible { outline: 3px solid var(--accent); outline
     var v = view();
     var el = sess.quien === 'el';
     var h = new Date().getHours();
-    $('greet').textContent = el ? 'Hola' : (h < 12 ? 'Buenos días' : h < 20 ? 'Buenas tardes' : 'Buenas noches') + ', bonita';
+    var yoN = v ? String(v['n_' + sess.quien + '_' + sess.quien] || '').trim() : '';
+    $('greet').textContent = el ? (yoN ? 'Hola, ' + yoN : 'Hola') : (h < 12 ? 'Buenos días' : h < 20 ? 'Buenas tardes' : 'Buenas noches') + ', ' + (yoN || 'bonita');
     $('today-line').textContent = cap(LONG.format(hoy()));
 
     var configured = !!(v && v.inicio);
@@ -720,8 +765,8 @@ details.card > summary:focus-visible { outline: 3px solid var(--accent); outline
     }
     if (!configured) enAjustes = false;
     $('setup').hidden = !(v && !configured);
-    $('setup-title').textContent = el ? 'Esperando a ella' : '¿Qué día empieza el blíster?';
-    $('setup-note').textContent = el ? 'Ella tiene que elegir el día en que empieza el blíster. Cuando lo haga, aparecerá todo aquí.' : 'Elige el día en que se tomó la primera pastilla blanca. Desde ahí la app calcula la fecha de cada pastilla.';
+    $('setup-title').textContent = el ? 'Esperando a ' + nm(v, 'ella') : '¿Qué día empieza el blíster?';
+    $('setup-note').textContent = el ? nm(v, 'ella', true) + ' tiene que elegir el día en que empieza el blíster. Cuando lo haga, aparecerá todo aquí.' : 'Elige el día en que se tomó la primera pastilla blanca. Desde ahí la app calcula la fecha de cada pastilla.';
     $('setup-lbl').hidden = $('setup-date').hidden = $('setup-save').hidden = el;
     $('main').hidden = !configured || enAjustes;
     $('ajustes').hidden = !(configured && enAjustes);
@@ -739,6 +784,8 @@ details.card > summary:focus-visible { outline: 3px solid var(--accent); outline
     $('opts-ella').hidden = el; $('opts-el').hidden = !el;
     if (el) { renderStatus(v); renderRestock(v); }
     renderOpts(v);
+    renderNombres(v);
+    renderAplazo(v);
     renderHist(v);
     renderDiag(v);
 
@@ -806,7 +853,7 @@ details.card > summary:focus-visible { outline: 3px solid var(--accent); outline
     btn.className = 'btn' + (taken ? '' : ' primary');
     var note = '';
     if (future) note = n < 0 ? 'Este día es anterior al inicio del blíster.' : 'Todavía no llega este día.';
-    else if (el) note = taken ? '' : (st === 'missed' ? 'Ella no marcó este día.' : 'Solo ella puede marcar las pastillas.');
+    else if (el) note = taken ? '' : (st === 'missed' ? nm(v, 'ella', true) + ' no marcó este día.' : 'Solo ' + nm(v, 'ella') + ' puede marcar las pastillas.');
     else if (taken) note = esHoy ? 'Listo por hoy. Gracias por cuidarte.' : 'Toca Desmarcar si la marcaste por error.';
     else if (st === 'missed') note = 'Se guardará la hora en que la marques, no la de ese día.';
     $('d-note').className = 'note' + (taken && esHoy && !el ? ' kind' : '');
@@ -822,7 +869,8 @@ details.card > summary:focus-visible { outline: 3px solid var(--accent); outline
     } else {
       var idx = n % CICLO, placebo = idx >= ACTIVAS;
       var ts = v.tomas[iso(t)];
-      if (ts) { cls += ' ok'; title = 'Ella ya se tomó la pastilla de hoy'; note = 'La marcó a las ' + horaDe(ts) + '.'; }
+      if (ts) { cls += ' ok'; title = nm(v, 'ella', true) + ' ya se tomó la pastilla de hoy'; note = 'La marcó a las ' + horaDe(ts) + '.'; }
+      else if (aplazoActivo(v)) { cls += ' warn'; title = nm(v, 'ella', true) + ' aplazó su pastilla de hoy'; note = 'Sus avisos vuelven a las ' + v.aplazarHasta + '. Hasta entonces no se le mandan recordatorios.'; }
       else {
         var p = v.hora.split(':'), objetivo = +p[0] * 60 + +p[1], ahora = new Date().getHours() * 60 + new Date().getMinutes();
         if (ahora >= objetivo + 60) { cls += ' warn'; title = 'Todavía no marca la pastilla de hoy'; note = v.avisoDiario ? 'Su aviso era a las ' + v.hora + '.' : 'Tiene el aviso diario desactivado.'; }
@@ -838,13 +886,63 @@ details.card > summary:focus-visible { outline: 3px solid var(--accent); outline
     $('st-note').textContent = note;
     $('st-chips').innerHTML = chips.join('');
     var pendiente = n >= 0 && !v.tomas[iso(t)];
-    $('nudge').hidden = !(pendiente && v.permitirRecordar);
-    $('nudge-note').textContent = pendiente && !v.permitirRecordar ? 'Ella tiene desactivados los recordatorios de pareja.' : '';
+    $('nudge').hidden = !(pendiente && v.permitirRecordar && !aplazoActivo(v));
+    $('nudge-note').textContent = pendiente && !v.permitirRecordar ? nm(v, 'ella', true) + ' tiene desactivados los recordatorios.' : '';
+  }
+
+  /* ---------- nombres ---------- */
+  function renderNombres(v) {
+    var el = sess.quien === 'el';
+    var yo = $('nm-yo'), otro = $('nm-otro');
+    yo.placeholder = el ? 'Él' : 'Ella';
+    otro.placeholder = el ? 'Ella' : 'Él';
+    $('nm-otro-lbl').textContent = el ? 'Nombre de ella' : 'Nombre de él';
+    if (document.activeElement !== yo) yo.value = v['n_' + sess.quien + '_' + sess.quien] || '';
+    if (document.activeElement !== otro) otro.value = v['n_' + sess.quien + '_' + (el ? 'ella' : 'el')] || '';
+  }
+
+  /* ---------- aplazar los avisos de hoy (solo ella) ---------- */
+  function renderAplazo(v) {
+    var box = $('aplazo'), el = sess.quien === 'el';
+    var n = diff(hoy(), parse(v.inicio)), idx = ((n % CICLO) + CICLO) % CICLO;
+    var ok = !el && selected === iso(hoy()) && n >= 0 && !v.tomas[iso(hoy())] && v.avisoDiario && !(idx >= ACTIVAS && !v.avisarPlacebo);
+    box.hidden = !ok;
+    if (!ok) return;
+    var act = aplazoActivo(v), now = minAhora();
+    box.classList.toggle('activo', act);
+    $('ap-sum').textContent = act ? 'Avisos aplazados hasta las ' + v.aplazarHasta : 'Aplazar los avisos de hoy';
+    $('ap-off').hidden = !act;
+    [].forEach.call(document.querySelectorAll('[data-ap]'), function (b) {
+      var m = now + (+b.dataset.ap) * 60;
+      b.hidden = m > 23 * 60 + 59;
+      b.dataset.hasta = hhmm(Math.min(m, 23 * 60 + 59));
+      b.textContent = 'En ' + b.dataset.ap + (b.dataset.ap === '1' ? ' hora' : ' horas') + ' (' + b.dataset.hasta + ')';
+    });
+    var ti = $('ap-time');
+    if (document.activeElement !== ti && !ti.dataset.tocado) ti.value = hhmm(Math.min(now + 60, 23 * 60 + 59));
+  }
+  function aplazarHasta(hasta) {
+    if (hasta && toMin(hasta) <= minAhora()) { toast('Esa hora ya pasó: elige una más tarde.'); return; }
+    queue('aplazar', { hasta: hasta });
+    $('aplazo').open = false;
+    $('ap-time').dataset.tocado = '';
+    toast(hasta ? 'Listo: te vuelvo a avisar a las ' + hasta + '.' : 'Avisos de hoy reanudados.');
   }
 
   /* ---------- opciones de avisos ---------- */
+  function renderHasta(v) {
+    var sel = $('hasta-sel'), base = toMin(v.hora), key = v.hora + '|' + v.recordarHasta;
+    if (sel.dataset.key === key) return;
+    sel.dataset.key = key;
+    var html = '<option value="">Lo de siempre</option>', hay = !v.recordarHasta;
+    for (var m = base + 60; m <= 23 * 60 + 59; m += 60) { html += '<option value="' + hhmm(m) + '">Hasta las ' + hhmm(m) + '</option>'; if (hhmm(m) === v.recordarHasta) hay = true; }
+    if (!hay) html += '<option value="' + esc(v.recordarHasta) + '">Hasta las ' + esc(v.recordarHasta) + '</option>';
+    sel.innerHTML = html;
+  }
   function renderOpts(v) {
     var el = sess.quien === 'el';
+    renderHasta(v);
+    [].forEach.call(document.querySelectorAll('[data-nom]'), function (n) { n.textContent = nm(v, n.dataset.nom, n.hasAttribute('data-cap')); });
     [].forEach.call(document.querySelectorAll('[data-k]'), function (inp) {
       var val = v[inp.dataset.k];
       if (inp.type === 'checkbox') inp.checked = !!val;
@@ -856,7 +954,7 @@ details.card > summary:focus-visible { outline: 3px solid var(--accent); outline
       row.querySelector('select, input').disabled = !on;
     });
     var n = 0;
-    if (el) { if (v.avisoMarca) n++; if (v.avisoCompra) n++; }
+    if (el) { if (v.avisoMarca) n++; if (v.avisoAplazo) n++; if (v.avisoCompra) n++; }
     else { if (v.avisoDiario) n++; if (v.avisarPlacebo) n++; if (v.cajaNueva) n++; if (v.permitirRecordar) n++; }
     $('opts-sum').textContent = n + (n === 1 ? ' aviso activado' : ' avisos activados');
   }
@@ -936,9 +1034,9 @@ details.card > summary:focus-visible { outline: 3px solid var(--accent); outline
     $('diag-logbox').hidden = false;
     var row = function (k, val, tono) { rows.push('<li><i class="dot2 ' + (tono || '') + '"></i><span class="dk">' + k + '</span><span class="dv">' + val + '</span></li>'); };
     var tel = d.telefonos || { ella: 0, el: 0 };
-    row('Teléfono de ella registrado', tel.ella > 0 ? 'Sí' : 'No', tel.ella > 0 ? '' : 'warn');
-    if (!tel.ella) malos.push('El teléfono de ella no está registrado: tiene que abrir la app desde el ícono de la pantalla de inicio y tocar «Activar avisos».');
-    row('Teléfono de él registrado', tel.el > 0 ? 'Sí' : 'No', tel.el > 0 ? '' : 'off');
+    row('Teléfono de ' + nm(v, 'ella') + ' registrado', tel.ella > 0 ? 'Sí' : 'No', tel.ella > 0 ? '' : 'warn');
+    if (!tel.ella) malos.push('El teléfono de ' + nm(v, 'ella') + ' no está registrado: tiene que abrir la app desde el ícono de la pantalla de inicio y tocar «Activar avisos».');
+    row('Teléfono de ' + nm(v, 'el') + ' registrado', tel.el > 0 ? 'Sí' : 'No', tel.el > 0 ? '' : 'off');
     var PS = { activo: ['Avisos activados', ''], instalar: ['Falta añadirla a la pantalla de inicio', 'warn'], activar: ['Falta activar los avisos', 'warn'], bloqueado: ['Bloqueados en el iPhone', 'warn'], nosoportado: ['Este teléfono no puede', 'warn'], fallo: ['Error al preparar', 'warn'], cargando: ['Preparando…', 'off'], sinconfig: ['Sin configurar', 'warn'] }[ps] || ['', 'off'];
     row('Este teléfono (' + (sess.quien === 'el' ? 'él' : 'ella') + ')', PS[0], PS[1]);
     if (d.activador === false) { row('El servidor revisa los avisos', 'No', 'warn'); malos.push('El servidor no está revisando los avisos: falta instalar el activador (ejecutar «instalarActivador» en Apps Script).'); }
@@ -946,7 +1044,7 @@ details.card > summary:focus-visible { outline: 3px solid var(--accent); outline
     var ult = haceCuanto(d.ultimaRevision), viejo = d.ultimaRevision ? (Date.now() - new Date(d.ultimaRevision).getTime()) > 30 * 60000 : true;
     row('Última revisión del servidor', ult || 'Nunca', viejo ? 'warn' : '');
     if (viejo && d.activador !== false) malos.push('El servidor no ha revisado los avisos en un buen rato.');
-    if (!v.avisoDiario) { row('Aviso diario de hoy', 'Desactivado', 'off'); malos.push('El recordatorio diario de ella está apagado (Avisos y recordatorios).'); }
+    if (!v.avisoDiario) { row('Aviso diario de hoy', 'Desactivado', 'off'); malos.push('El recordatorio diario de ' + nm(v, 'ella') + ' está apagado (Avisos y recordatorios).'); }
     else if (d.diarioHoy) row('Aviso diario de hoy', 'Enviado a las ' + HM.format(new Date(d.diarioHoy)), '');
     else row('Aviso diario de hoy', 'Aún no (sale a las ' + v.hora + ')', 'off');
     $('diag-rows').innerHTML = rows.join('');
@@ -1029,7 +1127,7 @@ details.card > summary:focus-visible { outline: 3px solid var(--accent); outline
     var el = sess && sess.quien === 'el';
     var T = {
       instalar: ['Instala la app para recibir avisos', 'En Safari toca Compartir (el cuadrado con la flecha) y elige «Añadir a pantalla de inicio». Después abre la app desde el ícono nuevo.'],
-      activar: ['Activa los avisos', el ? 'Te avisaremos cuando ella marque la pastilla y cuando toque comprar la caja.' : 'Te avisaremos cada día a tu hora para que no se te pase ninguna.'],
+      activar: ['Activa los avisos', el ? 'Te avisaremos cuando ' + nm(view(), 'ella') + ' marque la pastilla y cuando toque comprar la caja.' : 'Te avisaremos cada día a tu hora para que no se te pase ninguna.'],
       bloqueado: ['Los avisos están bloqueados', 'Quita el ícono de la pantalla de inicio, vuelve a añadirlo desde Safari y toca «Activar avisos».'],
       nosoportado: ['Este teléfono no puede recibir avisos', 'Necesita iOS 16.4 o más nuevo y tener la app instalada en la pantalla de inicio.'],
       fallo: ['No se pudo preparar los avisos', 'Cierra la app y ábrela de nuevo. Si sigue igual, revisa que tengas internet.']
@@ -1105,11 +1203,21 @@ details.card > summary:focus-visible { outline: 3px solid var(--accent); outline
   [].forEach.call(document.querySelectorAll('[data-k]'), function (inp) {
     inp.addEventListener('change', function () {
       var t = inp.dataset.t || (inp.type === 'checkbox' ? 'bool' : 'str');
-      var val = t === 'bool' ? inp.checked : t === 'num' ? Number(inp.value) : (inp.value || '21:00');
+      var val = t === 'bool' ? inp.checked : t === 'num' ? Number(inp.value) : t === 'txt' ? inp.value : (inp.value || '21:00');
       var o = {}; o[inp.dataset.k] = val;
       queue('config', o);
     });
   });
+  [].forEach.call(document.querySelectorAll('[data-ap]'), function (b) { b.addEventListener('click', function () { aplazarHasta(b.dataset.hasta); }); });
+  $('ap-time').addEventListener('input', function () { $('ap-time').dataset.tocado = '1'; });
+  $('ap-go').addEventListener('click', function () {
+    var h = $('ap-time').value;
+    if (!/^\d{2}:\d{2}$/.test(h)) { toast('Elige una hora.'); return; }
+    aplazarHasta(h);
+  });
+  $('ap-off').addEventListener('click', function () { aplazarHasta(''); });
+  $('nm-yo').addEventListener('change', function (e) { var o = {}; o['n_' + sess.quien + '_' + sess.quien] = e.target.value.trim(); queue('config', o); });
+  $('nm-otro').addEventListener('change', function (e) { var o = {}; o['n_' + sess.quien + '_' + (sess.quien === 'el' ? 'ella' : 'el')] = e.target.value.trim(); queue('config', o); });
   $('nudge').addEventListener('click', async function () {
     var b = $('nudge'); if (b.disabled) return;
     b.disabled = true;
@@ -1117,12 +1225,12 @@ details.card > summary:focus-visible { outline: 3px solid var(--accent); outline
       var r = await api('recordar');
       if (!r.ok) {
         if (fatal(r.error)) return;
-        var m = { espera: 'Espera ' + r.minutos + ' min para mandar otro.', bloqueado: 'Ella tiene desactivados los recordatorios.', 'ya-tomada': 'Ya se tomó la pastilla de hoy.', 'sin-inicio': 'Ella todavía no elige el día de inicio.', 'sin-pastilla': 'Hoy no hay pastilla en el blíster.', permiso: 'Solo él puede mandar recordatorios.' };
+        var m = { espera: 'Espera ' + r.minutos + ' min para mandar otro.', bloqueado: nm(view(), 'ella', true) + ' tiene desactivados los recordatorios.', aplazada: nm(view(), 'ella', true) + ' aplazó su pastilla hasta las ' + (r.hasta || 'más tarde') + '.', 'ya-tomada': 'Ya se tomó la pastilla de hoy.', 'sin-inicio': nm(view(), 'ella', true) + ' todavía no elige el día de inicio.', 'sin-pastilla': 'Hoy no hay pastilla en el blíster.', permiso: 'Solo él puede mandar recordatorios.' };
         toast(m[r.error] || 'No se pudo enviar el recordatorio.');
-        if (r.error === 'ya-tomada' || r.error === 'bloqueado') sync();
+        if (r.error === 'ya-tomada' || r.error === 'bloqueado' || r.error === 'aplazada') sync();
         return;
       }
-      toast(r.enviado ? 'Recordatorio enviado.' : (r.detalle === 'sin-telefono' ? 'Ella todavía no activó los avisos en su teléfono.' : 'No se pudo enviar' + (r.detalle ? ' (' + (r.codigo || '') + ' ' + String(r.detalle).slice(0, 60) + ')' : '') + '.'));
+      toast(r.enviado ? 'Recordatorio enviado.' : (r.detalle === 'sin-telefono' ? nm(view(), 'ella', true) + ' todavía no activó los avisos en su teléfono.' : 'No se pudo enviar' + (r.detalle ? ' (' + (r.codigo || '') + ' ' + String(r.detalle).slice(0, 60) + ')' : '') + '.'));
     } catch (e) { toast('Sin conexión.'); }
     finally { b.disabled = false; }
   });
