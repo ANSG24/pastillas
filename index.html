@@ -164,6 +164,16 @@ h1 { font-family: var(--font-display); font-size: 1.4rem; margin: 0; letter-spac
   box-shadow: 0 0 0 3px var(--bubble), inset 0 2px 5px rgba(120,50,80,.28); border: 2px dashed var(--foil-hatch2);
 }
 .pill.descanso .n { opacity: .8; }
+/* aviso de guardado: siempre visible mientras haya algo sin guardar */
+.savebar { display: flex; align-items: center; justify-content: center; gap: 9px; flex-wrap: wrap; margin: 0 0 12px; padding: 8px 12px; border-radius: 18px; font-weight: 700; font-size: .8125rem; background: var(--surface); border: 1.5px solid var(--line); color: var(--fg); text-align: center; }
+.savebar[hidden] { display: none; }
+.savebar.ok { color: var(--ok); }
+.savebar.warn { color: var(--warn); border-color: var(--warn); }
+.savebar .sp { width: 11px; height: 11px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; flex: none; }
+.savebar button { font: inherit; font-weight: 800; color: inherit; background: none; border: 0; text-decoration: underline; padding: 2px 4px; cursor: pointer; }
+@media (prefers-reduced-motion: no-preference) { .savebar .sp { animation: gira .8s linear infinite; } @keyframes gira { to { transform: rotate(360deg); } } }
+.pill.guardando { outline: 2px dashed var(--warn); outline-offset: 3px; }
+.diag .cx { margin: 0; padding: 0; list-style: none; }
 .pill.today { box-shadow: 0 0 0 3px var(--bubble), 0 0 0 6px var(--accent), 0 0 16px 4px var(--glow), 0 3px 6px var(--shadow); }
 .pill.elegida:not(.today)::after {
   content: ""; position: absolute; inset: -8px; border-radius: 50%; border: 2px solid var(--fg); pointer-events: none;
@@ -317,6 +327,7 @@ details.aplazo.activo > summary { color: var(--warn); }
 .cuenta .link { align-self: flex-start; }
 .foot { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; font-size: .8125rem; color: var(--muted); }
 .foot .line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.linkb { font: inherit; font-weight: 700; color: var(--accent); background: none; border: 0; text-decoration: underline; padding: 4px 6px; cursor: pointer; }
 .led { width: 9px; height: 9px; border-radius: 50%; background: var(--ok); display: inline-block; flex: none; }
 .led.off { background: var(--warn); }
 .link { font: inherit; font-weight: 700; color: var(--accent); background: none; border: 0; padding: 6px 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; min-height: 36px; }
@@ -402,6 +413,7 @@ details.card > summary:focus-visible { outline: 3px solid var(--accent); outline
     </div>
     <button class="tema" id="aj-btn" type="button" aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 14.5a1.7 1.7 0 00.34 1.88l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.7 1.7 0 00-1.88-.34 1.7 1.7 0 00-1.03 1.56V21a2 2 0 11-4 0v-.09a1.7 1.7 0 00-1.11-1.56 1.7 1.7 0 00-1.88.34l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.7 1.7 0 00.34-1.88 1.7 1.7 0 00-1.56-1.03H3a2 2 0 110-4h.09a1.7 1.7 0 001.56-1.11 1.7 1.7 0 00-.34-1.88l-.06-.06a2 2 0 112.83-2.83l.06.06a1.7 1.7 0 001.88.34H9a1.7 1.7 0 001.03-1.56V3a2 2 0 114 0v.09a1.7 1.7 0 001.03 1.56 1.7 1.7 0 001.88-.34l.06-.06a2 2 0 112.83 2.83l-.06.06a1.7 1.7 0 00-.34 1.88V9a1.7 1.7 0 001.56 1.03H21a2 2 0 110 4h-.09a1.7 1.7 0 00-1.56 1.03z"/></svg></button>
   </header>
+  <div class="savebar" id="savebar" role="status" aria-live="polite" hidden></div>
 
   <section class="card" id="loading" hidden>
     <h2 id="loading-title">Conectando…</h2>
@@ -558,6 +570,13 @@ details.card > summary:focus-visible { outline: 3px solid var(--accent); outline
       <label class="nrow"><span id="nm-otro-lbl">Nombre de él</span><input id="nm-otro" maxlength="20" autocomplete="off" autocapitalize="words"></label>
     </section>
 
+    <h3 class="sec">Conexión</h3>
+    <section class="card diag" id="cx">
+      <p class="dres" id="cx-res"></p>
+      <ul class="drows" id="cx-rows"></ul>
+      <div class="dbtns"><button class="btn" id="cx-btn" type="button">Actualizar y reintentar ahora</button></div>
+    </section>
+
     <h3 class="sec">Estado de los avisos</h3>
     <section class="card diag" id="diag">
       <p class="dres" id="diag-res"></p>
@@ -584,7 +603,7 @@ details.card > summary:focus-visible { outline: 3px solid var(--accent); outline
 
     <h3 class="sec">Esta app</h3>
     <section class="card cuenta">
-      <div class="line"><i class="led" id="led"></i><span id="foot-text"></span></div>
+      <div class="line"><i class="led" id="led"></i><span id="foot-text"></span><button type="button" class="linkb" id="foot-act">Actualizar</button></div>
       <button class="link" id="logout" type="button">Salir de este teléfono</button>
     </section>
   </div>
@@ -603,7 +622,7 @@ details.card > summary:focus-visible { outline: 3px solid var(--accent); outline
   var LONG = new Intl.DateTimeFormat('es-CL', { weekday: 'long', day: 'numeric', month: 'long' });
   var SHORT = new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'short' });
   var HM = new Intl.DateTimeFormat('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false });
-  var CICLO = 28, ACTIVAS = 24, RESTO_DESC = false, POLL_MS = 30000; // CICLO/ACTIVAS/RESTO_DESC salen del tipo de blíster elegido (aplicarBlister)
+  var CICLO = 28, ACTIVAS = 24, RESTO_DESC = false, POLL_MS = 15000; // CICLO/ACTIVAS/RESTO_DESC salen del tipo de blíster elegido (aplicarBlister)
   var DEF = { blisterActivas: 24, blisterResto: 4, blisterTipo: 'placebo', hora: '21:00', diaCompra: 1, avisoDiario: true, repetir: 60, avisarPlacebo: true, cajaNueva: true, cajaNuevaAntes: 1, permitirRecordar: true, avisoMarca: true, avisoCompra: true, compraHora: 10, compraDias: 3, recordarHasta: '', avisoAplazo: true, aplazarFecha: '', aplazarHasta: '', n_ella_ella: '', n_ella_el: '', n_el_ella: '', n_el_el: '' };
   var FDIA = new Intl.DateTimeFormat('es-CL', { weekday: 'short', day: 'numeric', month: 'short' });
   var FHORA = new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
@@ -638,6 +657,9 @@ details.card > summary:focus-visible { outline: 3px solid var(--accent); outline
   function store() { try { localStorage.setItem(LSK, JSON.stringify({ sess: sess, server: server, pending: pending })); } catch (e) {} }
 
   var online = true, lastSync = null, busy = false, again = false, loadingErr = '';
+  var guardandoFechas = {}, ultimoError = '', ultimoErrorTs = null, mutaciones = 0, reintento = null, fallos = 0, guardadoHasta = 0, guardadoTimer = null, quiereGuardado = false;
+  var PERMANENTES = ['permiso', 'pasada', 'ya-tomada', 'descanso', 'futuro', 'fecha', 'opcion', 'sin-pastilla', 'bloqueado', 'aplazada', 'accion', 'invalido', 'inicio'];
+  var ESPERAS = [4000, 10000, 20000, 40000, 60000]; // reintentos: nunca se pierde una marca, solo se espera
   var viewCycle = 0, selected = iso(hoy()), timer = null;
 
   /* ---------- servidor ---------- */
@@ -647,7 +669,7 @@ details.card > summary:focus-visible { outline: 3px solid var(--accent); outline
     var ctrl = new AbortController();
     var to = setTimeout(function () { ctrl.abort(); }, 25000);
     try {
-      var r = await fetch(CFG.SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: body, signal: ctrl.signal, redirect: 'follow' });
+      var r = await fetch(CFG.SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: body, signal: ctrl.signal, redirect: 'follow', keepalive: true }); // keepalive: si cierra la app justo después de marcar, el teléfono termina de enviarlo igual
       return await r.json();
     } finally { clearTimeout(to); }
   }
@@ -688,6 +710,7 @@ details.card > summary:focus-visible { outline: 3px solid var(--accent); outline
   }
   function queue(accion, payload) {
     pending.push({ accion: accion, payload: payload, ts: new Date().toISOString() });
+    mutaciones++; quiereGuardado = true;
     store(); render(); sync();
   }
 
@@ -697,29 +720,56 @@ details.card > summary:focus-visible { outline: 3px solid var(--accent); outline
     return false;
   }
 
+  function programarReintento() {
+    clearTimeout(reintento);
+    var ms = ESPERAS[Math.min(fallos, ESPERAS.length - 1)];
+    fallos++;
+    reintento = setTimeout(function () { reintento = null; sync(); }, ms);
+  }
+  function anotarError(txt) { ultimoError = txt; ultimoErrorTs = new Date(); }
+
   async function sync() {
     if (!sess) return;
     if (busy) { again = true; return; }
     busy = true;
+    var muto = mutaciones;
     try {
       while (pending.length) {
         var op = pending[0];
         var r = await api(op.accion, op.payload);
         if (!r.ok) {
           if (fatal(r.error)) return;
-          pending.shift(); store(); toast(r.error === 'permiso' ? 'Ese cambio no lo puedes hacer desde este teléfono.' : r.error === 'pasada' ? 'Esa hora ya pasó: elige una más tarde.' : r.error === 'ya-tomada' ? 'Ya marcaste la pastilla de hoy.' : 'No se pudo guardar ese cambio.'); continue;
+          var pasajero = r.error === 'ocupado' || String(r.error).indexOf('excepcion') === 0; // pasajeros: se reintentan siempre; desconocidos: hasta 6 veces
+          if (PERMANENTES.indexOf(r.error) >= 0 || (!pasajero && (op.intentos || 0) >= 6)) {
+            // el servidor dice que ese cambio no corresponde: se descarta y se avisa claramente
+            pending.shift(); mutaciones++; store();
+            toast(r.error === 'permiso' ? 'Ese cambio no lo puedes hacer desde este teléfono.' : r.error === 'pasada' ? 'Esa hora ya pasó: elige una más tarde.' : r.error === 'ya-tomada' ? 'Ya marcaste la pastilla de hoy.' : r.error === 'descanso' ? 'Ese día es de descanso: no hay pastilla.' : 'No se pudo guardar ese cambio.');
+            continue;
+          }
+          // ocupado, error pasajero de Google, etc.: el cambio se queda en la cola y se reintenta solo
+          op.intentos = (op.intentos || 0) + 1; store();
+          anotarError('El servidor respondió «' + r.error + '»');
+          online = false; programarReintento();
+          return;
         }
-        pending.shift(); server = r; store();
+        pending.shift(); mutaciones++; server = r; fallos = 0; store();
       }
       var r2 = await api('estado', { urlApp: appUrl() });
-      if (r2.ok) { server = r2; lastSync = new Date(); online = true; loadingErr = ''; store(); }
+      if (r2.ok) {
+        // si mientras tanto hiciste otro cambio, esta respuesta ya quedó vieja: se ignora y se vuelve a sincronizar
+        if (muto === mutaciones) server = r2; else again = true;
+        lastSync = new Date(); online = true; loadingErr = ''; fallos = 0; store();
+      }
       else if (fatal(r2.error)) return;
-      else loadingErr = 'El servidor respondió con un error (' + r2.error + ').';
+      else { loadingErr = 'El servidor respondió con un error (' + r2.error + ').'; anotarError('El servidor respondió «' + r2.error + '»'); if (pending.length) programarReintento(); }
     } catch (e) {
       online = false;
+      anotarError(e && e.name === 'AbortError' ? 'Google tardó demasiado en responder' : 'No hay conexión con el servidor');
       if (!server) loadingErr = 'No pude conectar. Revisa tu internet.';
+      if (pending.length) programarReintento();
     } finally {
       busy = false;
+      if (!pending.length && quiereGuardado && online) { quiereGuardado = false; guardadoHasta = Date.now() + 3000; clearTimeout(guardadoTimer); guardadoTimer = setTimeout(function () { if (sess) render(); }, 3100); }
       if (sess) render();
       if (again) { again = false; setTimeout(sync, 0); }
     }
@@ -801,6 +851,7 @@ details.card > summary:focus-visible { outline: 3px solid var(--accent); outline
   function render() {
     if (!sess) return;
     var v = view();
+    guardandoFechas = {}; pending.forEach(function (o) { if (o.accion === 'marcar' && o.payload) guardandoFechas[o.payload.fecha] = true; });
     var el = sess.quien === 'el';
     var h = new Date().getHours();
     var yoN = v ? String(v['n_' + sess.quien + '_' + sess.quien] || '').trim() : '';
@@ -852,7 +903,7 @@ details.card > summary:focus-visible { outline: 3px solid var(--accent); outline
       cell.style.gridColumnStart = pos.col;
       var b = document.createElement('button');
       b.type = 'button';
-      var cls = 'pill';
+      var cls = 'pill' + (guardandoFechas[iso(d)] ? ' guardando' : '');
       if (idx >= ACTIVAS) cls += RESTO_DESC ? ' descanso' : ' placebo';
       if (st === 'taken') cls += ' taken';
       if (st === 'missed') cls += ' missed';
@@ -1180,7 +1231,30 @@ details.card > summary:focus-visible { outline: 3px solid var(--accent); outline
     $('r2-btn').dataset.caja = r.desde; $('r2-btn').dataset.bought = bought ? '1' : '';
   }
 
+  function renderGuardado() {
+    var bar = $('savebar');
+    if (pending.length) {
+      var raros = !online || fallos > 0;
+      bar.hidden = false; bar.className = 'savebar' + (raros ? ' warn' : '');
+      bar.innerHTML = raros
+        ? '<span>Sin guardar todavía · reintentando…</span> <button type="button" id="sv-retry">Reintentar</button>'
+        : '<i class="sp" aria-hidden="true"></i>Guardando… no cierres todavía';
+      var b = $('sv-retry'); if (b) b.onclick = function () { fallos = 0; clearTimeout(reintento); sync(); };
+    } else if (Date.now() < guardadoHasta) {
+      bar.hidden = false; bar.className = 'savebar ok'; bar.textContent = 'Guardado ✓';
+    } else { bar.hidden = true; }
+  }
+  function renderConexion() {
+    var rows = [];
+    rows.push(['Última sincronización', lastSync ? HM.format(lastSync) : 'todavía ninguna']);
+    rows.push(['Cambios por enviar', String(pending.length)]);
+    rows.push(['Último problema', ultimoError ? ultimoError + (ultimoErrorTs ? ' (' + HM.format(ultimoErrorTs) + ')' : '') : 'ninguno']);
+    $('cx-res').textContent = pending.length ? 'Hay cambios sin guardar; se siguen reintentando.' : (online ? 'Todo guardado y al día.' : 'Sin conexión con el servidor.');
+    $('cx-res').className = 'dres ' + (!pending.length && online ? 'good' : 'bad');
+    $('cx-rows').innerHTML = rows.map(function (r, i) { var mal = (i === 1 && pending.length) || (i === 2 && ultimoError && pending.length); return '<li><i class="dot2 ' + (mal ? 'warn' : '') + '"></i><span class="dk">' + r[0] + '</span><span class="dv">' + r[1].replace(/</g, '&lt;') + '</span></li>'; }).join('');
+  }
   function renderFoot() {
+    renderGuardado(); renderConexion();
     var parts = [];
     if (!online) parts.push('Sin conexión' + (pending.length ? ' · ' + pending.length + (pending.length === 1 ? ' cambio por enviar' : ' cambios por enviar') : ''));
     else parts.push(lastSync ? 'Sincronizado ' + HM.format(lastSync) : 'Sincronizando…');
@@ -1341,6 +1415,8 @@ details.card > summary:focus-visible { outline: 3px solid var(--accent); outline
   $('bl-act').addEventListener('change', function (e) { blCambio('blisterActivas', +e.target.value); });
   $('bl-rest').addEventListener('change', function (e) { blCambio('blisterResto', +e.target.value); });
   $('bl-tipo').addEventListener('change', function (e) { blCambio('blisterTipo', e.target.value); });
+  $('foot-act').addEventListener('click', function () { fallos = 0; clearTimeout(reintento); toast('Actualizando…'); sync(); });
+  $('cx-btn').addEventListener('click', function () { fallos = 0; clearTimeout(reintento); toast('Actualizando…'); sync(); });
   $('buyday').addEventListener('change', function (e) { queue('config', { diaCompra: +e.target.value }); });
   [$('r-btn'), $('r2-btn')].forEach(function (btn) { btn.addEventListener('click', function (e) {
     var b = e.currentTarget;
@@ -1370,8 +1446,10 @@ details.card > summary:focus-visible { outline: 3px solid var(--accent); outline
     setTimeout(sync, 2500);
   });
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'visible' && sess) { selected = selected || iso(hoy()); render(); sync(); }
+    if (document.visibilityState === 'visible' && sess) { selected = selected || iso(hoy()); fallos = 0; render(); sync(); }
+    else if (document.visibilityState === 'hidden' && sess) { store(); } // si se cierra con algo sin enviar, queda guardado en el teléfono y sale al abrirla
   });
+  window.addEventListener('pagehide', function () { if (sess) store(); });
   window.addEventListener('online', function () { if (sess) sync(); });
 
   /* ---------- arranque ---------- */
