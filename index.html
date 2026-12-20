@@ -82,7 +82,10 @@ body {
   padding-right: max(16px, env(safe-area-inset-right, 0px));
   display: flex; flex-direction: column; gap: 20px;
 }
-.hello { display: flex; align-items: center; gap: 12px; }
+.hello { display: flex; align-items: center; gap: 8px; }
+.hello .tema { width: 36px; height: 36px; }
+.hello .logo { margin-right: 4px; }
+@media (max-width: 420px) { .hello h1 { font-size: 1.2rem; } .hello .logo { width: 40px; height: 40px; } }
 .hello .logo { flex: none; width: 46px; height: 46px; border-radius: 13px; box-shadow: 0 6px 14px var(--shadow); }
 h1 { font-family: var(--font-display); font-size: 1.4rem; margin: 0; letter-spacing: -.01em; line-height: 1.15; text-wrap: balance; }
 .sub { color: var(--muted); font-size: .88rem; margin: 2px 0 0; }
@@ -172,7 +175,14 @@ h1 { font-family: var(--font-display); font-size: 1.4rem; margin: 0; letter-spac
 .savebar .sp { width: 11px; height: 11px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; flex: none; }
 .savebar button { font: inherit; font-weight: 800; color: inherit; background: none; border: 0; text-decoration: underline; padding: 2px 4px; cursor: pointer; }
 @media (prefers-reduced-motion: no-preference) { .savebar .sp { animation: gira .8s linear infinite; } @keyframes gira { to { transform: rotate(360deg); } } }
-.pill.guardando { outline: 2px dashed var(--warn); outline-offset: 3px; }
+/* la palomita ✓ solo aparece cuando la marca ya está en la nube */
+.pill.saving, .pill.savefail { position: relative; }
+.pill.saving::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 3px solid var(--accent); border-top-color: transparent; }
+.pill.savefail::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 3px dashed var(--warn); }
+.pill.savefail .w { color: var(--warn); font-weight: 900; }
+@media (prefers-reduced-motion: no-preference) { .pill.saving::after { animation: gira .8s linear infinite; } }
+.tema.girando svg { animation: gira .8s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .tema.girando svg { animation: none; opacity: .5; } }
 .diag .cx { margin: 0; padding: 0; list-style: none; }
 .pill.today { box-shadow: 0 0 0 3px var(--bubble), 0 0 0 6px var(--accent), 0 0 16px 4px var(--glow), 0 3px 6px var(--shadow); }
 .pill.elegida:not(.today)::after {
@@ -411,6 +421,7 @@ details.card > summary:focus-visible { outline: 3px solid var(--accent); outline
       <h1 id="greet">Hola</h1>
       <p class="sub" id="today-line"></p>
     </div>
+    <button class="tema" id="rf-btn" type="button" aria-label="Actualizar ahora" title="Actualizar ahora"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg></button>
     <button class="tema" id="aj-btn" type="button" aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 14.5a1.7 1.7 0 00.34 1.88l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.7 1.7 0 00-1.88-.34 1.7 1.7 0 00-1.03 1.56V21a2 2 0 11-4 0v-.09a1.7 1.7 0 00-1.11-1.56 1.7 1.7 0 00-1.88.34l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.7 1.7 0 00.34-1.88 1.7 1.7 0 00-1.56-1.03H3a2 2 0 110-4h.09a1.7 1.7 0 001.56-1.11 1.7 1.7 0 00-.34-1.88l-.06-.06a2 2 0 112.83-2.83l.06.06a1.7 1.7 0 001.88.34H9a1.7 1.7 0 001.03-1.56V3a2 2 0 114 0v.09a1.7 1.7 0 001.03 1.56 1.7 1.7 0 001.88-.34l.06-.06a2 2 0 112.83 2.83l-.06.06a1.7 1.7 0 00-.34 1.88V9a1.7 1.7 0 001.56 1.03H21a2 2 0 110 4h-.09a1.7 1.7 0 00-1.56 1.03z"/></svg></button>
   </header>
   <div class="savebar" id="savebar" role="status" aria-live="polite" hidden></div>
@@ -657,7 +668,7 @@ details.card > summary:focus-visible { outline: 3px solid var(--accent); outline
   function store() { try { localStorage.setItem(LSK, JSON.stringify({ sess: sess, server: server, pending: pending })); } catch (e) {} }
 
   var online = true, lastSync = null, busy = false, again = false, loadingErr = '';
-  var guardandoFechas = {}, ultimoError = '', ultimoErrorTs = null, mutaciones = 0, reintento = null, fallos = 0, guardadoHasta = 0, guardadoTimer = null, quiereGuardado = false;
+  var pedidoManual = false, quietoDesde = Date.now(), cambioFallos = 0, pollTimer = null, guardandoFechas = {}, ultimoError = '', ultimoErrorTs = null, mutaciones = 0, reintento = null, fallos = 0, guardadoHasta = 0, guardadoTimer = null, quiereGuardado = false;
   var PERMANENTES = ['permiso', 'pasada', 'ya-tomada', 'descanso', 'futuro', 'fecha', 'opcion', 'sin-pastilla', 'bloqueado', 'aplazada', 'accion', 'invalido', 'inicio'];
   var ESPERAS = [4000, 10000, 20000, 40000, 60000]; // reintentos: nunca se pierde una marca, solo se espera
   var viewCycle = 0, selected = iso(hoy()), timer = null;
@@ -697,7 +708,7 @@ details.card > summary:focus-visible { outline: 3px solid var(--accent); outline
     v.inicio = c.inicio || '';
     v.tomas = Object.assign({}, server.tomas); v.compradas = Object.assign({}, server.compradas);
     v.historial = (server.historial || []).slice();
-    pending.forEach(function (op) { applyOp(v, op); });
+    pending.forEach(function (op) { if (op.accion === 'marcar' && op.payload && op.payload.tomada) return; applyOp(v, op); }); // una marca no se ve hecha (✓) hasta que quede en la nube
     aplicarBlister(v);
     return v;
   }
@@ -710,7 +721,7 @@ details.card > summary:focus-visible { outline: 3px solid var(--accent); outline
   }
   function queue(accion, payload) {
     pending.push({ accion: accion, payload: payload, ts: new Date().toISOString() });
-    mutaciones++; quiereGuardado = true;
+    mutaciones++; quiereGuardado = true; quietoDesde = Date.now();
     store(); render(); sync();
   }
 
@@ -732,11 +743,11 @@ details.card > summary:focus-visible { outline: 3px solid var(--accent); outline
     if (!sess) return;
     if (busy) { again = true; return; }
     busy = true;
-    var muto = mutaciones;
+    var muto = mutaciones, hizoMinimo = false;
     try {
       while (pending.length) {
         var op = pending[0];
-        var r = await api(op.accion, op.payload);
+        var r = await api(op.accion, op.accion === 'marcar' ? Object.assign({}, op.payload, { ts: op.ts }) : op.payload); // ts = la hora real en que se tocó, aunque llegue tarde
         if (!r.ok) {
           if (fatal(r.error)) return;
           var pasajero = r.error === 'ocupado' || String(r.error).indexOf('excepcion') === 0; // pasajeros: se reintentan siempre; desconocidos: hasta 6 veces
@@ -752,8 +763,17 @@ details.card > summary:focus-visible { outline: 3px solid var(--accent); outline
           online = false; programarReintento();
           return;
         }
-        pending.shift(); mutaciones++; server = r; fallos = 0; store();
+        pending.shift(); mutaciones++; fallos = 0;
+        if (r.minimo && server) { // el servidor confirmó con lo mínimo: se anota y aparece la palomita ✓
+          if (r.tomada && r.ts) server.tomas[r.fecha] = r.ts; else delete server.tomas[r.fecha];
+          if (r.v) server.v = r.v;
+          hizoMinimo = true;
+        } else if (r.minimo) { hizoMinimo = false; }
+        else server = r;
+        store();
+        render(); // ya está en la nube: aparece la palomita al instante
       }
+      if (hizoMinimo && lastSync && Date.now() - lastSync.getTime() < 30000) { lastSync = new Date(); online = true; loadingErr = ''; store(); return; }
       var r2 = await api('estado', { urlApp: appUrl() });
       if (r2.ok) {
         // si mientras tanto hiciste otro cambio, esta respuesta ya quedó vieja: se ignora y se vuelve a sincronizar
@@ -769,6 +789,7 @@ details.card > summary:focus-visible { outline: 3px solid var(--accent); outline
       if (pending.length) programarReintento();
     } finally {
       busy = false;
+      if (pedidoManual) { pedidoManual = false; toast(online && !pending.length ? 'Actualizado ✓' : 'No se pudo actualizar todavía. Se sigue intentando.'); }
       if (!pending.length && quiereGuardado && online) { quiereGuardado = false; guardadoHasta = Date.now() + 3000; clearTimeout(guardadoTimer); guardadoTimer = setTimeout(function () { if (sess) render(); }, 3100); }
       if (sess) render();
       if (again) { again = false; setTimeout(sync, 0); }
@@ -800,7 +821,7 @@ details.card > summary:focus-visible { outline: 3px solid var(--accent); outline
   function logout(msg) {
     try { if (pushSubscription && sess) apiRaw(sess.codigo, sess.quien, 'desuscribir', { endpoint: pushSubscription.endpoint }).catch(function () {}); } catch (e) {}
     sess = null; server = null; pending = []; enAjustes = false; store();
-    clearInterval(timer); timer = null;
+    clearInterval(timer); timer = null; clearTimeout(pollTimer);
     $('app').hidden = true; $('entry').hidden = false;
     $('entry-err').textContent = msg || '';
   }
@@ -851,7 +872,13 @@ details.card > summary:focus-visible { outline: 3px solid var(--accent); outline
   function render() {
     if (!sess) return;
     var v = view();
-    guardandoFechas = {}; pending.forEach(function (o) { if (o.accion === 'marcar' && o.payload) guardandoFechas[o.payload.fecha] = true; });
+    guardandoFechas = {}; var msAhora = Date.now();
+    pending.forEach(function (o) {
+      if (o.accion !== 'marcar' || !o.payload) return;
+      if (o.payload.tomada) guardandoFechas[o.payload.fecha] = ((msAhora - Date.parse(o.ts)) > 8000 || !online || fallos > 0) ? 'fail' : 'saving';
+      else delete guardandoFechas[o.payload.fecha];
+    });
+    $('rf-btn').classList.toggle('girando', busy);
     var el = sess.quien === 'el';
     var h = new Date().getHours();
     var yoN = v ? String(v['n_' + sess.quien + '_' + sess.quien] || '').trim() : '';
@@ -903,18 +930,19 @@ details.card > summary:focus-visible { outline: 3px solid var(--accent); outline
       cell.style.gridColumnStart = pos.col;
       var b = document.createElement('button');
       b.type = 'button';
-      var cls = 'pill' + (guardandoFechas[iso(d)] ? ' guardando' : '');
+      var sv = guardandoFechas[k];
+      var cls = 'pill' + (sv === 'saving' ? ' saving' : sv === 'fail' ? ' savefail' : '');
       if (idx >= ACTIVAS) cls += RESTO_DESC ? ' descanso' : ' placebo';
       if (st === 'taken') cls += ' taken';
-      if (st === 'missed') cls += ' missed';
+      if (st === 'missed' && !sv) cls += ' missed';
       if (st === 'future') cls += ' future';
       if (diff(d, hoy()) === 0) cls += ' today';
       if (k === selected) cls += ' elegida';
       b.className = cls;
       b.dataset.date = k;
-      var stTxt = { taken: 'tomada', rest: 'día de descanso', missed: 'no marcada', today: 'pendiente de hoy', future: 'pendiente' }[st];
+      var stTxt = sv === 'saving' ? 'guardando, todavía sin confirmar' : sv === 'fail' ? 'no se ha subido todavía' : { taken: 'tomada', rest: 'día de descanso', missed: 'no marcada', today: 'pendiente de hoy', future: 'pendiente' }[st];
       b.setAttribute('aria-label', cap(LONG.format(d)) + ', pastilla ' + (idx + 1) + (idx >= ACTIVAS ? (RESTO_DESC ? ' descanso' : ' placebo') : '') + ', ' + stTxt);
-      b.innerHTML = '<span class="w">' + (st === 'taken' ? '✓' : DAYS[d.getDay()]) + '</span><span class="n">' + d.getDate() + '</span>';
+      b.innerHTML = '<span class="w">' + (st === 'taken' ? '✓' : sv === 'fail' ? '!' : DAYS[d.getDay()]) + '</span><span class="n">' + d.getDate() + '</span>';
       cell.appendChild(b);
       grid.appendChild(cell);
     }
@@ -973,7 +1001,9 @@ details.card > summary:focus-visible { outline: 3px solid var(--accent); outline
       chips.push('<span class="chip">Pastilla ' + (idx + 1) + ' de ' + CICLO + '</span>');
       chips.push('<span class="chip' + (placebo ? ' rojo' : '') + '">' + (descanso ? 'Día de descanso' : placebo ? 'Placebo (roja)' : 'Activa (blanca)') + '</span>');
     }
-    if (descanso && !taken && n >= 0) { /* sin estado: no hay pastilla */ }
+    var svD = guardandoFechas[selected];
+    if (svD) chips.push('<span class="chip warn">' + (svD === 'fail' ? 'No se ha subido todavía' : 'Guardando…') + '</span>');
+    else if (descanso && !taken && n >= 0) { /* sin estado: no hay pastilla */ }
     else if (taken) chips.push('<span class="chip ok">Tomada ' + horaDe(v.tomas[selected]) + '</span>');
     else if (st === 'missed') chips.push('<span class="chip warn">No marcada</span>');
     else if (st === 'today') chips.push('<span class="chip">Hoy</span>');
@@ -981,12 +1011,13 @@ details.card > summary:focus-visible { outline: 3px solid var(--accent); outline
     $('d-chips').innerHTML = chips.join('');
     var future = diff(d, hoy()) > 0 || n < 0;
     var btn = $('d-btn');
-    btn.hidden = el || (descanso && !taken);
+    btn.hidden = el || (descanso && !taken) || !!svD;
     btn.disabled = future;
     btn.textContent = taken ? 'Desmarcar' : (st === 'missed' ? 'Marcar como tomada ahora' : 'Marcar como tomada');
     btn.className = 'btn' + (taken ? '' : ' primary');
     var note = '';
-    if (future) note = n < 0 ? 'Este día es anterior al inicio del blíster.' : 'Todavía no llega este día.';
+    if (svD) note = svD === 'fail' ? 'Todavía no se sube a la nube. Se sigue intentando sola: no la marques de nuevo.' : 'Guardando tu marca… espera la palomita ✓ antes de salir de la app.';
+    else if (future) note = n < 0 ? 'Este día es anterior al inicio del blíster.' : 'Todavía no llega este día.';
     else if (descanso && !taken) note = 'Día de descanso del blíster: no hay pastilla que tomar.';
     else if (el) note = taken ? '' : (st === 'missed' ? nm(v, 'ella', true) + ' no marcó este día.' : 'Solo ' + nm(v, 'ella') + ' puede marcar las pastillas.');
     else if (taken) note = esHoy ? 'Listo por hoy. Gracias por cuidarte.' : 'Toca Desmarcar si la marcaste por error.';
@@ -1006,6 +1037,7 @@ details.card > summary:focus-visible { outline: 3px solid var(--accent); outline
       var ts = v.tomas[iso(t)];
       if (descanso && !ts) { title = 'Hoy es día de descanso'; note = 'No hay pastilla que tomar hoy.'; }
       else if (ts) { cls += ' ok'; title = nm(v, 'ella', true) + ' ya se tomó la pastilla de hoy'; note = 'La marcó a las ' + horaDe(ts) + '.'; }
+      else if (guardandoFechas[iso(t)]) { cls += ' warn'; title = guardandoFechas[iso(t)] === 'fail' ? 'Tu marca todavía no se sube' : 'Guardando tu pastilla de hoy…'; note = 'La palomita ✓ aparece cuando queda guardada en la nube.'; }
       else if (aplazoActivo(v)) { cls += ' warn'; title = nm(v, 'ella', true) + ' aplazó su pastilla de hoy'; note = 'Sus avisos vuelven a las ' + v.aplazarHasta + '. Hasta entonces no se le mandan recordatorios.'; }
       else {
         var p = v.hora.split(':'), objetivo = +p[0] * 60 + +p[1], ahora = new Date().getHours() * 60 + new Date().getMinutes();
@@ -1014,14 +1046,14 @@ details.card > summary:focus-visible { outline: 3px solid var(--accent); outline
       }
       chips.push('<span class="chip' + (placebo ? ' rojo' : '') + '">Pastilla ' + (idx + 1) + ' de ' + CICLO + (placebo ? ' · placebo' : descanso ? ' · descanso' : '') + '</span>');
       var cStart = add(parse(v.inicio), currentCycle(v) * CICLO), sin = 0;
-      for (var i = 0; i < CICLO; i++) { var d = add(cStart, i); if (diff(d, t) < 0 && !v.tomas[iso(d)] && !esDescanso(v, d)) sin++; }
+      for (var i = 0; i < CICLO; i++) { var d = add(cStart, i); if (diff(d, t) < 0 && !v.tomas[iso(d)] && !esDescanso(v, d) && !guardandoFechas[iso(d)]) sin++; }
       if (sin > 0) chips.push('<span class="chip warn">' + sin + (sin === 1 ? ' día sin marcar' : ' días sin marcar') + ' en este blíster</span>');
     }
     box.className = cls;
     $('st-title').textContent = title;
     $('st-note').textContent = note;
     $('st-chips').innerHTML = chips.join('');
-    var pendiente = n >= 0 && !v.tomas[iso(t)] && !esDescanso(v, t);
+    var pendiente = n >= 0 && !v.tomas[iso(t)] && !esDescanso(v, t) && !guardandoFechas[iso(t)];
     $('nudge').hidden = !(pendiente && v.permitirRecordar && !aplazoActivo(v));
     $('nudge-note').textContent = pendiente && !v.permitirRecordar ? nm(v, 'ella', true) + ' tiene desactivados los recordatorios.' : '';
   }
@@ -1345,16 +1377,19 @@ details.card > summary:focus-visible { outline: 3px solid var(--accent); outline
     selected = b.dataset.date;
     // Ella marca la pastilla tocándola (solo días ya llegados y aún sin marcar). Para desmarcar: tocar la tomada y usar «Desmarcar».
     var v = view();
+    if (guardandoFechas[selected]) { render(); return; } // ya se está guardando: no se vuelve a marcar
     if (v && sess && sess.quien === 'ella' && !v.tomas[selected] && !esDescanso(v, parse(selected)) && diff(parse(selected), hoy()) <= 0 && diff(parse(selected), parse(v.inicio)) >= 0) {
       queue('marcar', { fecha: selected, tomada: true });
-      toast('Pastilla marcada ✓ Toca la pastilla otra vez si fue un error.');
+      toast('Guardando… espera la palomita ✓');
+      setTimeout(function () { if (sess) render(); }, 8200); // si no se confirma en ~8 s, la pastilla pasa a «no se ha subido todavía»
       return;
     }
     render();
   });
   $('d-btn').addEventListener('click', function () {
-    var v = view(); if (!v) return;
+    var v = view(); if (!v || guardandoFechas[selected]) return;
     queue('marcar', { fecha: selected, tomada: !v.tomas[selected] });
+    if (v.tomas[selected] === undefined) setTimeout(function () { if (sess) render(); }, 8200);
   });
   $('prev').addEventListener('click', function () { var v = view(); if (viewCycle > 0) { viewCycle--; selected = iso(add(parse(v.inicio), viewCycle * CICLO)); render(); } });
   $('next').addEventListener('click', function () { var v = view(); viewCycle++; selected = iso(add(parse(v.inicio), viewCycle * CICLO)); render(); });
@@ -1415,8 +1450,10 @@ details.card > summary:focus-visible { outline: 3px solid var(--accent); outline
   $('bl-act').addEventListener('change', function (e) { blCambio('blisterActivas', +e.target.value); });
   $('bl-rest').addEventListener('change', function (e) { blCambio('blisterResto', +e.target.value); });
   $('bl-tipo').addEventListener('change', function (e) { blCambio('blisterTipo', e.target.value); });
-  $('foot-act').addEventListener('click', function () { fallos = 0; clearTimeout(reintento); toast('Actualizando…'); sync(); });
-  $('cx-btn').addEventListener('click', function () { fallos = 0; clearTimeout(reintento); toast('Actualizando…'); sync(); });
+  function actualizarAhora() { fallos = 0; clearTimeout(reintento); pedidoManual = true; quietoDesde = Date.now(); if (busy) again = true; sync(); render(); }
+  $('rf-btn').addEventListener('click', actualizarAhora);
+  $('foot-act').addEventListener('click', actualizarAhora);
+  $('cx-btn').addEventListener('click', actualizarAhora);
   $('buyday').addEventListener('change', function (e) { queue('config', { diaCompra: +e.target.value }); });
   [$('r-btn'), $('r2-btn')].forEach(function (btn) { btn.addEventListener('click', function (e) {
     var b = e.currentTarget;
@@ -1446,11 +1483,34 @@ details.card > summary:focus-visible { outline: 3px solid var(--accent); outline
     setTimeout(sync, 2500);
   });
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'visible' && sess) { selected = selected || iso(hoy()); fallos = 0; render(); sync(); }
+    if (document.visibilityState === 'visible' && sess) { selected = selected || iso(hoy()); fallos = 0; cambioFallos = 0; quietoDesde = Date.now(); render(); sync(); programarPoll(); }
     else if (document.visibilityState === 'hidden' && sess) { store(); } // si se cierra con algo sin enviar, queda guardado en el teléfono y sale al abrirla
   });
   window.addEventListener('pagehide', function () { if (sess) store(); });
   window.addEventListener('online', function () { if (sess) sync(); });
+
+  /* ---------- enterarse rápido de los cambios del otro teléfono ---------- */
+  // Con la app abierta se pregunta cada 5 s «¿hubo algo nuevo?» (consulta mínima, sin leer la hoja). Si no pasa nada en 2 min, cada 20 s.
+  function programarPoll() {
+    clearTimeout(pollTimer);
+    var ms = (Date.now() - quietoDesde > 120000) ? 20000 : 5000;
+    ms = Math.min(ms * Math.pow(2, Math.min(cambioFallos, 4)), 60000); // si Google se queja, se espera más
+    pollTimer = setTimeout(pollTick, ms);
+  }
+  async function pollTick() {
+    try {
+      if (sess && document.visibilityState === 'visible' && !busy && !pending.length) {
+        if (!lastSync || Date.now() - lastSync.getTime() > 60000) { sync(); }
+        else {
+          var r = await api('cambio');
+          if (r && r.ok) { cambioFallos = 0; if (!r.v || !server || r.v !== server.v) { quietoDesde = Date.now(); sync(); } }
+          else if (r && r.error === 'accion') { sync(); } // servidor viejo sin «cambio»: sincroniza completo
+          else cambioFallos++;
+        }
+      }
+    } catch (e) { cambioFallos++; }
+    programarPoll();
+  }
 
   /* ---------- arranque ---------- */
   function start() {
@@ -1461,7 +1521,7 @@ details.card > summary:focus-visible { outline: 3px solid var(--accent); outline
     sync();
     initPush();
     clearInterval(timer);
-    timer = setInterval(function () { if (document.visibilityState === 'visible') sync(); }, POLL_MS);
+    programarPoll();
   }
   if (!CFG.SCRIPT_URL || CFG.SCRIPT_URL.indexOf('PEGA-') === 0) {
     document.body.innerHTML = '<div class="wrap"><section class="card"><h2>Falta configurar la app</h2><p class="note">Abre el archivo config.js y pega la dirección del servidor (Apps Script).</p></section></div>';
